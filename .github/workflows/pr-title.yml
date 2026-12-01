@@ -3,7 +3,7 @@ jobs:
   pr_title:
     permissions:
       pull-requests: read
-    uses: OlivierZal/configs/.github/workflows/pr-title.yml@f9bba5c0c57b72f30b10fa38e35c48aa0e4024fb # v9.0.1
+    uses: OlivierZal/configs/.github/workflows/pr-title.yml@7d572fbfe14dc1fa6cb9f42d7d65497a1ef8cea6 # v9.1.0
 name: pr-title
 on:
   pull_request:
