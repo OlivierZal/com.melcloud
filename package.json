@@ -37,14 +37,14 @@
     "temporal-polyfill": "^1.0.8"
   },
   "devDependencies": {
-    "@olivierzal/configs": "9.1.0",
+    "@olivierzal/configs": "9.2.0",
     "@types/homey": "npm:homey-apps-sdk-v3-types@^1.8.3",
     "@types/node": "^26.6.6",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.1",
     "chart.js": "^4.6.1",
     "esbuild": "^0.28.2",
-    "eslint": "~10.15.0",
+    "eslint": "~10.16.0",
     "happy-dom": "21.0.4",
     "homey-apps-sdk-v3-types": "^1.8.4",
     "homey-lib": "^2.54.0",

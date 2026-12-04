@@ -8,7 +8,7 @@ jobs:
       pull-requests: write
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-    uses: OlivierZal/configs/.github/workflows/claude-code-review.yml@7d572fbfe14dc1fa6cb9f42d7d65497a1ef8cea6 # v9.1.0
+    uses: OlivierZal/configs/.github/workflows/claude-code-review.yml@6a35cea6cebb53f1474bbc05999cfcb44d527f66 # v9.2.0
 name: claude-code-review
 on:
   pull_request:

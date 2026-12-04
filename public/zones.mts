@@ -1,23 +1,23 @@
 import type { HomeBuildingZone, HomeDeviceZone } from '@olivierzal/melcloud-api'
 import type * as Classic from '@olivierzal/melcloud-api/classic'
 
-// A house both accounts list under one name, read and written as one
-// group, as a flat list or a stored default zone carries it
-// (`toMergedItem`).
+// A house both accounts list under one name, as the ATA widget's picker
+// lists it: ONE entry over every unit and zone of its two buildings
+// (`toMergedBuilding`).
+interface MergedBuildingZone extends MergedBuildingItem {
+  readonly areas: readonly Classic.AreaZone[]
+  readonly devices: readonly (Classic.DeviceZone | HomeDeviceZone)[]
+  readonly floors: readonly Classic.FloorZone[]
+}
+
+// The same house as a flat list or a stored default zone carries it,
+// read and written as one group (`toMergedItem`).
 export interface MergedBuildingItem {
   readonly buildingName: string
   readonly id: string
   readonly level: 0
   readonly model: 'mergedBuildings'
   readonly name: string
-}
-
-// The same house as the ATA widget's picker lists it: ONE entry over
-// every unit and zone of its two buildings (`toMergedBuilding`).
-export interface MergedBuildingZone extends MergedBuildingItem {
-  readonly areas: readonly Classic.AreaZone[]
-  readonly devices: readonly (Classic.DeviceZone | HomeDeviceZone)[]
-  readonly floors: readonly Classic.FloorZone[]
 }
 
 // What the zone pickers list at the top level: a Classic building, its

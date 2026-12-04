@@ -1619,7 +1619,10 @@ per-repo verdicts: the lint ignores (`.homeybuild/`, `coverage/`), the
 `unicorn/filename-case` off (driver ids `melcloud_atw`/`melcloud_erv`
 must match their folder names), the `settings/index.mts`
 max-classes-per-file off, the `URLSearchParams`
-`templateExpressionAllow` splice, tsconfig `outDir` and the local
+`templateExpressionAllow` splice, the `entryPointFiles` entry (the
+setup file vitest runs before the device suites: it is loaded by its
+path, so the rule that holds every module to an export another module
+imports is told so), tsconfig `outDir` and the local
 `tsconfig.build.json` (its `rootDir`/`exclude` must resolve against
 THIS directory, never inside node_modules — the trap the configs README
 documents for `outDir`). Do not re-declare family policy locally — a
