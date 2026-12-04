@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HomeEnergyReport } from '../../drivers/home-report.mts'
 import { homeTagMappingsAtw } from '../../types/home-atw.mts'
 import {
+  createCapabilityListenerCallbackGetter,
   testEnergyReportConfigs,
   testThermostatMode,
 } from '../device-descriptors.ts'
@@ -33,6 +34,7 @@ const requiredCapabilities = vi.hoisted(() => [
 const {
   getHomeFacadeMock,
   hasCapabilityMock,
+  registerMultipleCapabilityListenerMock,
   setCapabilityValueMock,
   superSetWarningMock,
 } = vi.hoisted(() => ({
@@ -40,6 +42,14 @@ const {
   hasCapabilityMock: vi
     .fn<(capability: string) => boolean>()
     .mockReturnValue(true),
+  registerMultipleCapabilityListenerMock:
+    vi.fn<
+      (
+        capabilities: string[],
+        listener: (values: Record<string, unknown>) => Promise<void>,
+        debounce: number,
+      ) => void
+    >(),
   setCapabilityValueMock:
     vi.fn<(capability: string, value: unknown) => Promise<void>>(),
   superSetWarningMock: vi.fn<(...args: readonly unknown[]) => unknown>(),
@@ -83,6 +93,8 @@ vi.mock(import('homey'), async () => {
             setTimeout:
               vi.fn<(callback: () => void, ms: number) => NodeJS.Timeout>(),
           },
+          registerMultipleCapabilityListener:
+            registerMultipleCapabilityListenerMock,
           setCapabilityValue: setCapabilityValueMock,
         },
         superMocks: { setWarning: superSetWarningMock },
@@ -168,13 +180,36 @@ const defineEnergyContext = (
   })
 }
 
+const getCapabilityListenerCallback = createCapabilityListenerCallbackGetter(
+  registerMultipleCapabilityListenerMock,
+)
+
+// The members the device keeps to itself, read under their own types.
+class TestDevice extends HomeMELCloudDeviceAtw {
+  public get exposedCapabilityToDevice(): typeof this.capabilityToDevice {
+    return this.capabilityToDevice
+  }
+
+  public get exposedDeviceToCapability(): typeof this.deviceToCapability {
+    return this.deviceToCapability
+  }
+
+  public get exposedEnergyReports(): typeof this.energyReports {
+    return this.energyReports
+  }
+
+  public exposedIsCapabilitySupported(capability: string): boolean {
+    return this.isCapabilitySupported(capability)
+  }
+}
+
 describe(HomeMELCloudDeviceAtw, () => {
-  let device: any
+  let device: TestDevice
 
   beforeEach(() => {
     hasCapabilityMock.mockReturnValue(true)
     getHomeFacadeMock.mockReturnValue(mockFacade())
-    device = createInstance(HomeMELCloudDeviceAtw)
+    device = createInstance(TestDevice)
   })
 
   describe('device identifier', () => {
@@ -183,9 +218,9 @@ describe(HomeMELCloudDeviceAtw, () => {
     })
   })
 
-  testThermostatMode(() => device as object, null)
+  testThermostatMode(() => device, null)
 
-  testEnergyReportConfigs(() => device as object, {
+  testEnergyReportConfigs(() => device, {
     regular: {
       duration: { minutes: 5 },
       mode: 'regular',
@@ -284,7 +319,7 @@ describe(HomeMELCloudDeviceAtw, () => {
 
   describe('device-to-capability conversions', () => {
     it('should clear the zone2 values on a single-zone unit', () => {
-      const { deviceToCapability } = device
+      const { exposedDeviceToCapability: deviceToCapability } = device
       const facade = mockFacade({
         operationalStateZone2: null,
         operationModeZone2: null,
@@ -292,33 +327,27 @@ describe(HomeMELCloudDeviceAtw, () => {
         setTemperatureZone2: null,
       })
 
-      expect(
-        deviceToCapability['measure_temperature.zone2']?.(facade),
-      ).toBeNull()
-      expect(
-        deviceToCapability['target_temperature.zone2']?.(facade),
-      ).toBeNull()
-      expect(deviceToCapability['thermostat_mode.zone2']?.(facade)).toBeNull()
-      expect(deviceToCapability['operational_state.zone2']?.(facade)).toBeNull()
+      expect(deviceToCapability['measure_temperature.zone2'](facade)).toBeNull()
+      expect(deviceToCapability['target_temperature.zone2'](facade)).toBeNull()
+      expect(deviceToCapability['thermostat_mode.zone2'](facade)).toBeNull()
+      expect(deviceToCapability['operational_state.zone2'](facade)).toBeNull()
     })
 
     it('should report forced hot water as the forced mode', () => {
       const {
-        deviceToCapability: { hot_water_mode: converter },
+        exposedDeviceToCapability: { hot_water_mode: converter },
       } = device
 
-      expect(converter?.(mockFacade({ forcedHotWaterMode: true }))).toBe(
-        'forced',
-      )
+      expect(converter(mockFacade({ forcedHotWaterMode: true }))).toBe('forced')
     })
 
     it('should pass the derived hot-water state through', () => {
       const {
-        deviceToCapability: { 'operational_state.hot_water': converter },
+        exposedDeviceToCapability: { 'operational_state.hot_water': converter },
       } = device
 
       expect(
-        converter?.(mockFacade({ hotWaterOperationalState: 'prohibited' })),
+        converter(mockFacade({ hotWaterOperationalState: 'prohibited' })),
       ).toBe('prohibited')
     })
   })
@@ -327,9 +356,9 @@ describe(HomeMELCloudDeviceAtw, () => {
     it.each([
       ['forced', true],
       ['auto', false],
-    ])('should convert hot_water_mode %s to %s', (mode, isForced) => {
+    ] as const)('should convert hot_water_mode %s to %s', (mode, isForced) => {
       const {
-        capabilityToDevice: { hot_water_mode: converter },
+        exposedCapabilityToDevice: { hot_water_mode: converter },
       } = device
 
       expect(converter?.(mode)).toBe(isForced)
@@ -341,9 +370,7 @@ describe(HomeMELCloudDeviceAtw, () => {
       const facade = mockFacade()
       getHomeFacadeMock.mockReturnValue(facade)
       await device.onInit()
-      const [[, callback]] =
-        device.registerMultipleCapabilityListener.mock.calls
-      await callback({
+      await getCapabilityListenerCallback()({
         'target_temperature.tank_water': 55,
         thermostat_mode: 'curve',
       })
@@ -357,7 +384,7 @@ describe(HomeMELCloudDeviceAtw, () => {
     it('should register the listener for every settable capability', async () => {
       await device.onInit()
 
-      expect(device.registerMultipleCapabilityListener).toHaveBeenCalledWith(
+      expect(registerMultipleCapabilityListenerMock).toHaveBeenCalledWith(
         Object.keys(homeTagMappingsAtw.set),
         expect.any(Function),
         expect.any(Number),
@@ -367,51 +394,53 @@ describe(HomeMELCloudDeviceAtw, () => {
 
   describe('energy support gating', () => {
     it('should serve consumed-side capabilities from an estimate alone', () => {
-      defineEnergyContext(device as object, {
-        hasEstimatedEnergyConsumption: true,
-      })
+      defineEnergyContext(device, { hasEstimatedEnergyConsumption: true })
 
-      expect(device.isCapabilitySupported('measure_power')).toBe(true)
-      expect(device.isCapabilitySupported('measure_power.produced')).toBe(false)
-      expect(device.isCapabilitySupported('meter_power.cop')).toBe(false)
+      expect(device.exposedIsCapabilitySupported('measure_power')).toBe(true)
+      expect(
+        device.exposedIsCapabilitySupported('measure_power.produced'),
+      ).toBe(false)
+      expect(device.exposedIsCapabilitySupported('meter_power.cop')).toBe(false)
     })
 
     it('should serve produced-side capabilities from a meter alone', () => {
-      defineEnergyContext(device as object, {
-        hasMeasuredEnergyProduction: true,
-      })
+      defineEnergyContext(device, { hasMeasuredEnergyProduction: true })
 
-      expect(device.isCapabilitySupported('measure_power.produced')).toBe(true)
-      expect(device.isCapabilitySupported('measure_power')).toBe(false)
+      expect(
+        device.exposedIsCapabilitySupported('measure_power.produced'),
+      ).toBe(true)
+      expect(device.exposedIsCapabilitySupported('measure_power')).toBe(false)
     })
 
     it('should require both directions for the CoP', () => {
-      defineEnergyContext(device as object, {
+      defineEnergyContext(device, {
         hasEstimatedEnergyConsumption: true,
         hasEstimatedEnergyProduction: true,
       })
 
-      expect(device.isCapabilitySupported('meter_power.cop')).toBe(true)
+      expect(device.exposedIsCapabilitySupported('meter_power.cop')).toBe(true)
     })
 
     it('should trust the manifest before the facade is cached', () => {
-      defineEnergyContext(device as object)
+      defineEnergyContext(device)
 
-      expect(device.isCapabilitySupported('measure_power')).toBe(true)
+      expect(device.exposedIsCapabilitySupported('measure_power')).toBe(true)
     })
 
     it('should keep non-energy capabilities on manifest membership alone', () => {
-      defineEnergyContext(device as object, {})
+      defineEnergyContext(device, {})
 
-      expect(device.isCapabilitySupported('measure_temperature')).toBe(true)
-      expect(device.isCapabilitySupported('unknown')).toBe(false)
+      expect(device.exposedIsCapabilitySupported('measure_temperature')).toBe(
+        true,
+      )
+      expect(device.exposedIsCapabilitySupported('unknown')).toBe(false)
     })
   })
 
   describe('energyReports.create', () => {
     it('should build a Home energy report', () => {
       expect(
-        device.energyReports.create({
+        device.exposedEnergyReports.create({
           duration: { minutes: 5 },
           mode: 'regular',
           spread: { minutes: 1 },

@@ -33,10 +33,6 @@ const config: Config[] = defineConfig([
       // its canonical stringification.
       { from: 'lib', name: 'URLSearchParams' },
     ],
-    untypedDoubleTestFiles: [
-      'tests/unit/app.test.ts',
-      'tests/unit/*-{device,driver}.test.ts',
-    ],
     webviewFloorFiles,
     wireNamingEntries: [
       // MELCloud Classic state fields: the ATA group widget posts these

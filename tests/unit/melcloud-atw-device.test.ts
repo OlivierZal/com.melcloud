@@ -69,7 +69,7 @@ const mockDriver = mock<ClassicMELCloudDriver<AtwType>>({
 // Drives the facade-level hook with an ATW facade shaped like the
 // library's: the data-level sync reads `data`, the facade states the rest.
 const syncAtwFacade = async (
-  target: any,
+  target: object,
   overrides: {
     hotWater?: {
       operationalState: Classic.OperationModeStateHotWater
@@ -82,9 +82,7 @@ const syncAtwFacade = async (
   },
 ): Promise<void> =>
   (
-    target as unknown as {
-      syncCapabilityValues: (facade: unknown) => Promise<void>
-    }
+    target as { syncCapabilityValues: (facade: unknown) => Promise<void> }
   ).syncCapabilityValues({
     data: mock<Classic.ListDeviceDataAtw>({}),
     hotWater: {
@@ -103,23 +101,38 @@ const syncAtwFacade = async (
     zone2: overrides.zone2 ?? null,
   })
 
+// The members the device keeps to itself, read under their own types.
+class TestDevice extends ClassicMELCloudDeviceAtw {
+  public get exposedCapabilityToDevice(): typeof this.capabilityToDevice {
+    return this.capabilityToDevice
+  }
+
+  public get exposedDeviceToCapability(): typeof this.deviceToCapability {
+    return this.deviceToCapability
+  }
+
+  public get exposedEnergyReports(): typeof this.energyReports {
+    return this.energyReports
+  }
+}
+
 describe(ClassicMELCloudDeviceAtw, () => {
-  let device: any
+  let device: TestDevice
 
   beforeEach(() => {
     hasCapabilityMock.mockReturnValue(true)
     getCapabilityOptionsMock.mockReturnValue({ min: 10 })
 
-    device = createInstance(ClassicMELCloudDeviceAtw)
+    device = createInstance(TestDevice)
     Object.defineProperty(device, 'driver', {
       configurable: true,
       value: mockDriver,
     })
   })
 
-  testThermostatMode(() => device as object, null)
+  testThermostatMode(() => device, null)
 
-  testEnergyReportConfigs(() => device as object, {
+  testEnergyReportConfigs(() => device, {
     regular: {
       duration: { days: 1 },
       minus: { days: 1 },
@@ -147,9 +160,9 @@ describe(ClassicMELCloudDeviceAtw, () => {
         spread: { minutes: 25 },
         values: { hour: 1, millisecond: 0, minute: 30, second: 0 },
       }
-      device.energyReports.create(config)
+      device.exposedEnergyReports.create(config)
 
-      expect(EnergyReport).toHaveBeenCalledWith(device as object, config)
+      expect(EnergyReport).toHaveBeenCalledWith(device, config)
     })
   })
 
@@ -177,8 +190,8 @@ describe(ClassicMELCloudDeviceAtw, () => {
       ['hot_water_mode', { ForcedHotWaterMode: false }, HotWaterMode.auto],
       ['target_temperature.flow_heat', { SetHeatFlowTemperatureZone1: 0 }, 10],
       ['target_temperature.flow_heat', { SetHeatFlowTemperatureZone1: 35 }, 35],
-    ])('%s(%o) should return %s', (key, input, expected) => {
-      const { deviceToCapability } = device
+    ] as const)('%s(%o) should return %s', (key, input, expected) => {
+      const { exposedDeviceToCapability: deviceToCapability } = device
       const converter = deviceToCapability[key]
 
       expect(converter?.(mock<Classic.ListDeviceDataAtw>(input))).toBe(expected)
@@ -191,8 +204,8 @@ describe(ClassicMELCloudDeviceAtw, () => {
       ['hot_water_mode', 'auto', false],
       ['thermostat_mode', 'room', Classic.OperationModeZone.room],
       ['thermostat_mode.zone2', 'flow', Classic.OperationModeZone.flow],
-    ])('%s(%s) should return %s', (key, input, expected) => {
-      const { capabilityToDevice } = device
+    ] as const)('%s(%s) should return %s', (key, input, expected) => {
+      const { exposedCapabilityToDevice: capabilityToDevice } = device
       const converter = capabilityToDevice[key]
 
       expect(converter?.(input)).toBe(expected)

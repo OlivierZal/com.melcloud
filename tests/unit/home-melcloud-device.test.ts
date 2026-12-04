@@ -60,30 +60,49 @@ const defineEnergyContext = (
   })
 }
 
+// The members the device keeps to itself, read under their own types.
+class TestDevice extends HomeMELCloudDeviceAta {
+  public get exposedCapabilityToDevice(): typeof this.capabilityToDevice {
+    return this.capabilityToDevice
+  }
+
+  public get exposedDeviceToCapability(): typeof this.deviceToCapability {
+    return this.deviceToCapability
+  }
+
+  public get exposedEnergyReports(): typeof this.energyReports {
+    return this.energyReports
+  }
+
+  public exposedIsCapabilitySupported(capability: string): boolean {
+    return this.isCapabilitySupported(capability)
+  }
+}
+
 describe(HomeMELCloudDeviceAta, () => {
-  let device: any
+  let device: TestDevice
 
   beforeEach(() => {
-    device = createInstance(HomeMELCloudDeviceAta)
+    device = createInstance(TestDevice)
   })
 
-  testThermostatMode(() => device as object, ThermostatModeAta)
+  testThermostatMode(() => device, ThermostatModeAta)
 
   describe('device-to-capability conversions', () => {
     it('should pass through measure_signal_strength, measure_temperature, onoff, and target_temperature', () => {
-      const { deviceToCapability } = device
+      const { exposedDeviceToCapability: deviceToCapability } = device
 
       expect(
-        deviceToCapability.measure_signal_strength?.(mockFacade({ rssi: -42 })),
+        deviceToCapability.measure_signal_strength(mockFacade({ rssi: -42 })),
       ).toBe(-42)
       expect(
-        deviceToCapability.measure_temperature?.(
+        deviceToCapability.measure_temperature(
           mockFacade({ roomTemperature: 21 }),
         ),
       ).toBe(21)
-      expect(deviceToCapability.onoff?.(mockFacade({ power: true }))).toBe(true)
+      expect(deviceToCapability.onoff(mockFacade({ power: true }))).toBe(true)
       expect(
-        deviceToCapability.target_temperature?.(
+        deviceToCapability.target_temperature(
           mockFacade({ setTemperature: 22 }),
         ),
       ).toBe(22)
@@ -91,63 +110,63 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should convert fan speed from Home string to classic number', () => {
       const {
-        deviceToCapability: { fan_speed: converter },
+        exposedDeviceToCapability: { fan_speed: converter },
       } = device
 
-      expect(converter?.(mockFacade({ setFanSpeed: 'Auto' }))).toBe(
+      expect(converter(mockFacade({ setFanSpeed: 'Auto' }))).toBe(
         Classic.FanSpeed.auto,
       )
-      expect(converter?.(mockFacade({ setFanSpeed: 'Three' }))).toBe(
+      expect(converter(mockFacade({ setFanSpeed: 'Three' }))).toBe(
         Classic.FanSpeed.moderate,
       )
     })
 
     it('should convert horizontal direction from Home string to classic key', () => {
       const {
-        deviceToCapability: { horizontal: converter },
+        exposedDeviceToCapability: { horizontal: converter },
       } = device
 
-      expect(converter?.(mockFacade({ vaneHorizontalDirection: 'Auto' }))).toBe(
+      expect(converter(mockFacade({ vaneHorizontalDirection: 'Auto' }))).toBe(
         'auto',
       )
-      expect(
-        converter?.(mockFacade({ vaneHorizontalDirection: 'Centre' })),
-      ).toBe('center')
+      expect(converter(mockFacade({ vaneHorizontalDirection: 'Centre' }))).toBe(
+        'center',
+      )
     })
 
     it('should convert vertical direction from Home string to classic key', () => {
       const {
-        deviceToCapability: { vertical: converter },
+        exposedDeviceToCapability: { vertical: converter },
       } = device
 
-      expect(converter?.(mockFacade({ vaneVerticalDirection: 'Auto' }))).toBe(
+      expect(converter(mockFacade({ vaneVerticalDirection: 'Auto' }))).toBe(
         'auto',
       )
-      expect(converter?.(mockFacade({ vaneVerticalDirection: 'Swing' }))).toBe(
+      expect(converter(mockFacade({ vaneVerticalDirection: 'Swing' }))).toBe(
         'swing',
       )
     })
 
     it('should convert thermostat_mode to key when power is on', () => {
       const {
-        deviceToCapability: { thermostat_mode: converter },
+        exposedDeviceToCapability: { thermostat_mode: converter },
       } = device
 
       expect(
-        converter?.(mockFacade({ operationMode: 'Heat', power: true })),
+        converter(mockFacade({ operationMode: 'Heat', power: true })),
       ).toBe('heat')
       expect(
-        converter?.(mockFacade({ operationMode: 'Automatic', power: true })),
+        converter(mockFacade({ operationMode: 'Automatic', power: true })),
       ).toBe('auto')
     })
 
     it('should return off for thermostat_mode when power is off', () => {
       const {
-        deviceToCapability: { thermostat_mode: converter },
+        exposedDeviceToCapability: { thermostat_mode: converter },
       } = device
 
       expect(
-        converter?.(mockFacade({ operationMode: 'Heat', power: false })),
+        converter(mockFacade({ operationMode: 'Heat', power: false })),
       ).toBe(ThermostatModeAta.off)
     })
   })
@@ -155,7 +174,7 @@ describe(HomeMELCloudDeviceAta, () => {
   describe('capability-to-device conversions', () => {
     it('should convert fan_speed using fanSpeedFromClassic', () => {
       const {
-        capabilityToDevice: { fan_speed: converter },
+        exposedCapabilityToDevice: { fan_speed: converter },
       } = device
 
       expect(converter?.(0)).toBe(
@@ -165,7 +184,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should return undefined for unknown fan_speed', () => {
       const {
-        capabilityToDevice: { fan_speed: converter },
+        exposedCapabilityToDevice: { fan_speed: converter },
       } = device
 
       expect(converter?.(99)).toBeUndefined()
@@ -173,7 +192,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should convert horizontal using horizontalFromClassic', () => {
       const {
-        capabilityToDevice: { horizontal: converter },
+        exposedCapabilityToDevice: { horizontal: converter },
       } = device
       const mapped =
         horizontalFromClassic[
@@ -185,7 +204,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should convert vertical using verticalFromClassic', () => {
       const {
-        capabilityToDevice: { vertical: converter },
+        exposedCapabilityToDevice: { vertical: converter },
       } = device
       const mapped =
         verticalFromClassic[
@@ -197,7 +216,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should return undefined for unknown horizontal', () => {
       const {
-        capabilityToDevice: { horizontal: converter },
+        exposedCapabilityToDevice: { horizontal: converter },
       } = device
 
       expect(converter?.('unknown_value')).toBeUndefined()
@@ -205,7 +224,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should return undefined for unknown vertical', () => {
       const {
-        capabilityToDevice: { vertical: converter },
+        exposedCapabilityToDevice: { vertical: converter },
       } = device
 
       expect(converter?.('unknown_value')).toBeUndefined()
@@ -213,7 +232,7 @@ describe(HomeMELCloudDeviceAta, () => {
 
     it('should convert thermostat_mode to Home API string', () => {
       const {
-        capabilityToDevice: { thermostat_mode: converter },
+        exposedCapabilityToDevice: { thermostat_mode: converter },
       } = device
 
       expect(converter?.('heat')).toBe('Heat')
@@ -224,7 +243,7 @@ describe(HomeMELCloudDeviceAta, () => {
     })
   })
 
-  testEnergyReportConfigs(() => device as object, {
+  testEnergyReportConfigs(() => device, {
     regular: {
       duration: { hours: 1 },
       mode: 'regular',
@@ -241,35 +260,37 @@ describe(HomeMELCloudDeviceAta, () => {
 
   describe('energy support gating', () => {
     it('should veto energy capabilities without a consumption meter', () => {
-      defineEnergyContext(device as object, false)
+      defineEnergyContext(device, false)
 
-      expect(device.isCapabilitySupported('meter_power')).toBe(false)
+      expect(device.exposedIsCapabilitySupported('meter_power')).toBe(false)
     })
 
     it('should serve energy capabilities when the meter is present', () => {
-      defineEnergyContext(device as object, true)
+      defineEnergyContext(device, true)
 
-      expect(device.isCapabilitySupported('meter_power')).toBe(true)
+      expect(device.exposedIsCapabilitySupported('meter_power')).toBe(true)
     })
 
     it('should trust the manifest before the facade is cached', () => {
-      defineEnergyContext(device as object)
+      defineEnergyContext(device)
 
-      expect(device.isCapabilitySupported('meter_power')).toBe(true)
+      expect(device.exposedIsCapabilitySupported('meter_power')).toBe(true)
     })
 
     it('should keep non-energy capabilities on manifest membership alone', () => {
-      defineEnergyContext(device as object, false)
+      defineEnergyContext(device, false)
 
-      expect(device.isCapabilitySupported('measure_temperature')).toBe(true)
-      expect(device.isCapabilitySupported('unknown')).toBe(false)
+      expect(device.exposedIsCapabilitySupported('measure_temperature')).toBe(
+        true,
+      )
+      expect(device.exposedIsCapabilitySupported('unknown')).toBe(false)
     })
   })
 
   describe('energyReports.create', () => {
     it('should build a Home energy report', () => {
       expect(
-        device.energyReports.create({
+        device.exposedEnergyReports.create({
           duration: { hours: 1 },
           mode: 'regular',
           spread: { minutes: 5 },

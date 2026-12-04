@@ -20,16 +20,23 @@ vi.mock(import('homey'), async () => {
   })
 })
 
+// The table the device keeps to itself, read under its own type.
+class TestDevice extends ClassicMELCloudDeviceErv {
+  public get exposedDeviceToCapability(): typeof this.deviceToCapability {
+    return this.deviceToCapability
+  }
+}
+
 describe(ClassicMELCloudDeviceErv, () => {
-  let device: any
+  let device: TestDevice
 
   beforeEach(() => {
-    device = createInstance(ClassicMELCloudDeviceErv)
+    device = createInstance(TestDevice)
   })
 
-  testThermostatMode(() => device as object, ThermostatModeErv)
+  testThermostatMode(() => device, ThermostatModeErv)
 
-  testNoEnergyReports(() => device as object)
+  testNoEnergyReports(() => device)
 
   describe('device-to-capability conversions', () => {
     it.each([
@@ -41,7 +48,7 @@ describe(ClassicMELCloudDeviceErv, () => {
       'thermostat_mode(%s, Power: %s) should return %s',
       (input, isPoweredOn, expected) => {
         const {
-          deviceToCapability: { thermostat_mode: converter },
+          exposedDeviceToCapability: { thermostat_mode: converter },
         } = device
         const data = mock<Classic.ListDeviceDataErv>({
           Power: isPoweredOn,
@@ -54,7 +61,7 @@ describe(ClassicMELCloudDeviceErv, () => {
   })
 
   testCapabilityToDeviceConverters(
-    () => device as object,
+    () => device,
     [
       ['thermostat_mode', 'auto', Classic.VentilationMode.auto],
       ['thermostat_mode', 'recovery', Classic.VentilationMode.recovery],
