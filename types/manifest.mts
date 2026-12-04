@@ -5,7 +5,7 @@ import type { CapabilitiesOptionsValues } from './bases.mts'
 // What a driver's manifest entry narrows on the generic capability
 // definition: the bounds and the offered values. The title and the type
 // stay the definition's.
-export type CapabilitiesOptionsNarrowing = Partial<
+type CapabilitiesOptionsNarrowing = Partial<
   Pick<ManifestDriverCapabilitiesOptions, 'max' | 'min' | 'values'>
 >
 

@@ -12,6 +12,9 @@ const config: Config[] = defineConfig([
       'app.mts',
       'drivers/*/{device,driver}.mts',
     ],
+    // The setup file vitest runs before the device suites
+    // (`vitest.config.ts`): it is loaded by its path and exports nothing.
+    entryPointFiles: ['tests/setup-device-mocks.ts'],
     jsdocFiles: [
       '{api,app,files}.mts',
       'drivers/**/*.mts',

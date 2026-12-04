@@ -6,7 +6,7 @@ import type { MELCloudDriver } from './melcloud.mts'
 
 // The SDK's driver manager, its read narrowed to this app's driver
 // classes; the base supplies everything else.
-export interface ManagerDrivers extends SdkManagerDrivers {
+interface ManagerDrivers extends SdkManagerDrivers {
   readonly getDrivers: TypedManagerDrivers<MELCloudDriver>['getDrivers']
 }
 

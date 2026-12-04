@@ -63,17 +63,12 @@ type MeasurePoints = Record<HomeEnergyMeasureName, readonly EnergyPoint[]>
 
 const NO_POINTS: MeasurePoints = { consumed: [], produced: [] }
 
-interface RegularBoundaries {
-  readonly dayStart: Temporal.Instant
-  readonly now: Temporal.Instant
-}
-
 // Per-type policy over the library's normalized hourly series: how to
 // read the buckets of every direction the unit reports — one read for
 // all of them — and how to derive a power reading from them. The engine
 // below takes one of the two objects at the end of this file and stays
 // type-agnostic.
-export interface HomeEnergyStrategy<T extends Home.DeviceType> {
+interface HomeEnergyStrategy<T extends Home.DeviceType> {
   readonly fetchPoints: (
     facade: HomeDeviceFacade<T>,
     query: Home.EnergySeriesQuery,
@@ -82,6 +77,11 @@ export interface HomeEnergyStrategy<T extends Home.DeviceType> {
     points: readonly EnergyPoint[],
     now: Temporal.Instant,
   ) => number
+}
+
+interface RegularBoundaries {
+  readonly dayStart: Temporal.Instant
+  readonly now: Temporal.Instant
 }
 
 const cursorKey = (measure: HomeEnergyMeasureName): string =>
