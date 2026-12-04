@@ -5,7 +5,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: OlivierZal/configs/.github/workflows/zizmor.yml@fe652c0a7d4cc57ede2c3d21bc10012fe36881c3 # v9.3.0
+    uses: OlivierZal/configs/.github/workflows/zizmor.yml@4c47521954103d84bcf4506565c52f7a3032c4ed # v10.0.0
 name: zizmor
 on:
   pull_request: {}
