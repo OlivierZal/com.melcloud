@@ -1852,8 +1852,9 @@ reader fails open with an empty map).
   tooling).
 - Zero-warning policy: every enabled rule is at `error`.
 - Metric caps (`complexity`, `max-statements` 10, `max-depth`,
-  `unicorn/try-complexity` 1…) are measured codebase ceilings: exceeding
-  one means extract/refactor, not bump.
+  `unicorn/try-complexity` 1…) hold stated bounds, a norm or the tool's
+  own default, never a ceiling measured on this code: exceeding one
+  means extract/refactor, not bump.
 - Class members sort alphabetically (perfectionist), fields before
   methods, public before private. Increments use prefix `++`/`--`.
 - Comments state intent or a constraint the code cannot show — never
