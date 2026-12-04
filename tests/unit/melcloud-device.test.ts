@@ -21,16 +21,27 @@ vi.mock(import('homey'), async () => {
   })
 })
 
+// The members the device keeps to itself, read under their own types.
+class TestDevice extends ClassicMELCloudDeviceAta {
+  public get exposedDeviceToCapability(): typeof this.deviceToCapability {
+    return this.deviceToCapability
+  }
+
+  public get exposedEnergyReports(): typeof this.energyReports {
+    return this.energyReports
+  }
+}
+
 describe(ClassicMELCloudDeviceAta, () => {
-  let device: any
+  let device: TestDevice
 
   beforeEach(() => {
-    device = createInstance(ClassicMELCloudDeviceAta)
+    device = createInstance(TestDevice)
   })
 
-  testThermostatMode(() => device as object, ThermostatModeAta)
+  testThermostatMode(() => device, ThermostatModeAta)
 
-  testEnergyReportConfigs(() => device as object, {
+  testEnergyReportConfigs(() => device, {
     regular: {
       duration: { hours: 1 },
       minus: { hours: 1 },
@@ -58,9 +69,9 @@ describe(ClassicMELCloudDeviceAta, () => {
         spread: { minutes: 5 },
         values: { millisecond: 0, minute: 5, second: 0 },
       }
-      device.energyReports.create(config)
+      device.exposedEnergyReports.create(config)
 
-      expect(EnergyReport).toHaveBeenCalledWith(device as object, config)
+      expect(EnergyReport).toHaveBeenCalledWith(device, config)
     })
   })
 
@@ -80,8 +91,8 @@ describe(ClassicMELCloudDeviceAta, () => {
         'center',
       ],
       ['vertical', { VaneVerticalDirection: Classic.Vertical.auto }, 'auto'],
-    ])('%s(%o) should return %s', (key, input, expected) => {
-      const { deviceToCapability } = device
+    ] as const)('%s(%o) should return %s', (key, input, expected) => {
+      const { exposedDeviceToCapability: deviceToCapability } = device
       const converter = deviceToCapability[key]
 
       expect(converter?.(mock<Classic.ListDeviceDataAta>(input))).toBe(expected)
@@ -89,7 +100,7 @@ describe(ClassicMELCloudDeviceAta, () => {
 
     it('should convert thermostat_mode to key when Power is on', () => {
       const {
-        deviceToCapability: { thermostat_mode: converter },
+        exposedDeviceToCapability: { thermostat_mode: converter },
       } = device
       const data = mock<Classic.ListDeviceDataAta>({
         OperationMode: Classic.OperationMode.heat,
@@ -101,7 +112,7 @@ describe(ClassicMELCloudDeviceAta, () => {
 
     it('should return off for thermostat_mode when Power is off', () => {
       const {
-        deviceToCapability: { thermostat_mode: converter },
+        exposedDeviceToCapability: { thermostat_mode: converter },
       } = device
       const data = mock<Classic.ListDeviceDataAta>({
         OperationMode: Classic.OperationMode.heat,
@@ -113,7 +124,7 @@ describe(ClassicMELCloudDeviceAta, () => {
   })
 
   testCapabilityToDeviceConverters(
-    () => device as object,
+    () => device,
     [
       ['horizontal', 'center', Classic.Horizontal.center],
       ['thermostat_mode', 'heat', Classic.OperationMode.heat],

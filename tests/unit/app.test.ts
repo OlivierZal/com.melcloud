@@ -854,11 +854,11 @@ describe('melCloudApp', () => {
           logger: expect.objectContaining({
             error: expect.any(Function) as unknown,
             log: expect.any(Function) as unknown,
-          }),
+          }) as unknown,
           settingManager: expect.objectContaining({
             get: expect.any(Function) as unknown,
             set: expect.any(Function) as unknown,
-          }),
+          }) as unknown,
           shouldResumeSessionInBackground: true,
         }),
       )
@@ -1942,7 +1942,7 @@ describe('melCloudApp', () => {
       expect(errorLog).toStrictEqual({
         errors: [
           {
-            date: expect.not.stringContaining('2026-03-28T'),
+            date: expect.not.stringContaining('2026-03-28T') as unknown,
             device: deviceName,
             error: 'test',
           },
