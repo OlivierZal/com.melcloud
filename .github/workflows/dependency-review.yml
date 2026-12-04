@@ -3,7 +3,7 @@ jobs:
   dependency-review:
     permissions:
       contents: read
-    uses: OlivierZal/configs/.github/workflows/dependency-review.yml@6a35cea6cebb53f1474bbc05999cfcb44d527f66 # v9.2.0
+    uses: OlivierZal/configs/.github/workflows/dependency-review.yml@fe652c0a7d4cc57ede2c3d21bc10012fe36881c3 # v9.3.0
 name: Dependency review
 on:
   pull_request: {}
