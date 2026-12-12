@@ -34,7 +34,7 @@
     "@olivierzal/homey-kit": "10.0.0",
     "@olivierzal/melcloud-api": "62.3.1",
     "source-map-support": "^0.5.21",
-    "temporal-polyfill": "^1.0.8"
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@olivierzal/configs": "10.0.0",
@@ -49,7 +49,7 @@
     "homey-apps-sdk-v3-types": "^1.8.4",
     "homey-lib": "^2.54.0",
     "jiti": "^2.7.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.0.0"
   },
