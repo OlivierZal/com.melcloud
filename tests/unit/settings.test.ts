@@ -22,6 +22,8 @@ import type { DeviceSettings } from '../../types/device-settings.mts'
 import { start } from '../../settings/index.mts'
 import { locales } from '../locales.ts'
 
+const ARABIC_INDIC_DIGIT_TWO = '\u{662}'
+
 // A plain relative path: under the happy-dom environment
 // `import.meta.url` is an http URL the fs module refuses.
 const pageHtml = readFileSync('settings/index.html', 'utf8')
@@ -1859,7 +1861,7 @@ describe('settings page', () => {
       })
 
       expect(getSpan('error_summary').textContent).toBe(
-        'settings.errorLog.summary.two {"count":"\u{662}","from":"2 Jul 2026"}',
+        `settings.errorLog.summary.two {"count":"${ARABIC_INDIC_DIGIT_TWO}","from":"2 Jul 2026"}`,
       )
     })
 

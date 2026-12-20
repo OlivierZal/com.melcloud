@@ -23,6 +23,10 @@ import {
   toMergedValue,
 } from '../../public/zones.mts'
 
+const COMBINING_ACUTE_ACCENT = '\u{301}'
+
+const E_WITH_ACUTE = '\u{E9}'
+
 const classicBuilding = (name: string): Classic.BuildingZone =>
   mock<Classic.BuildingZone>({
     areas: [],
@@ -106,7 +110,9 @@ describe('zones', () => {
   it('should key a building name trimmed and composed, case kept', () => {
     expect(toBuildingKey('  Domicile\t')).toBe('Domicile')
     // An accent typed as a combining mark keys like its precomposed form.
-    expect(toBuildingKey('Re\u{301}sidence')).toBe('R\u{E9}sidence')
+    expect(toBuildingKey(`Re${COMBINING_ACUTE_ACCENT}sidence`)).toBe(
+      `R${E_WITH_ACUTE}sidence`,
+    )
     expect(toBuildingKey('domicile')).not.toBe(toBuildingKey('Domicile'))
   })
 
@@ -155,8 +161,8 @@ describe('zones', () => {
     const zones = [
       classicBuilding('Atelier '),
       homeBuilding('Atelier'),
-      classicBuilding('Re\u{301}sidence'),
-      homeBuilding('R\u{E9}sidence'),
+      classicBuilding(`Re${COMBINING_ACUTE_ACCENT}sidence`),
+      homeBuilding(`R${E_WITH_ACUTE}sidence`),
       classicBuilding('domicile'),
       homeBuilding('Domicile'),
     ]
@@ -164,8 +170,8 @@ describe('zones', () => {
     expect(tagSameNameBuildings(zones).map(({ name }) => name)).toStrictEqual([
       'Atelier [Classic]',
       'Atelier [Home]',
-      'Re\u{301}sidence [Classic]',
-      'R\u{E9}sidence [Home]',
+      `Re${COMBINING_ACUTE_ACCENT}sidence [Classic]`,
+      `R${E_WITH_ACUTE}sidence [Home]`,
       'domicile',
       'Domicile',
     ])
@@ -204,8 +210,8 @@ describe('zones', () => {
   it('should pair a name held by exactly one building per account', () => {
     const atelier = classicBuilding('Atelier ')
     const homeAtelier = homeBuilding('Atelier')
-    const residence = classicBuilding('Re\u{301}sidence')
-    const homeResidence = homeBuilding('R\u{E9}sidence')
+    const residence = classicBuilding(`Re${COMBINING_ACUTE_ACCENT}sidence`)
+    const homeResidence = homeBuilding(`R${E_WITH_ACUTE}sidence`)
 
     expect(
       pairSameNameBuildings([

@@ -43,9 +43,10 @@ caught real failures that the others miss:
   the shim. `@typescript/native` is the npm `typescript` package at 7.x;
   the TypeScript 6 JS API stays installed as `@typescript/typescript6`,
   aliased under the `typescript` name for the tools that declare a
-  `typescript` peer (typescript-eslint), until TypeScript 7.1 ships its
-  stable programmatic API: that line serves programmatic importers only,
-  never a binary.
+  `typescript` peer (typescript-eslint). TypeScript 7.1 ships a
+  programmatic API, but every typescript-eslint package still declares a
+  TypeScript 6 peer (`<6.1.0`): that line serves programmatic importers
+  only, never a binary.
 - `npm test` / `npm run test:coverage` — vitest; branches are at 100%,
   keep them there.
 - `npm run build` — esbuild bundles (`scripts/bundle.mts`) + a `tsc`
