@@ -11,6 +11,8 @@ import path from 'node:path'
 
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
+const NON_BREAKING_SPACE = '\u{A0}'
+
 // The sync script is a top-level-await script reading and writing
 // through the current directory, so each test materializes a miniature
 // app — a stand-in homey-lib plus an empty vendor directory — moves
@@ -106,7 +108,7 @@ describe('capability definition sync', () => {
     await seedApp(VENDORED)
     await writeFile(
       path.join(LIB_ROOT, 'fan_speed.json'),
-      '{"id":"fan_speed","units":{"fr":"\u{A0}%"}}',
+      `{"id":"fan_speed","units":{"fr":"${NON_BREAKING_SPACE}%"}}`,
     )
 
     await runSync()
@@ -124,6 +126,9 @@ describe('capability definition sync', () => {
   }
 }
 `)
-    expect(parsed).toStrictEqual({ id: 'fan_speed', units: { fr: '\u{A0}%' } })
+    expect(parsed).toStrictEqual({
+      id: 'fan_speed',
+      units: { fr: `${NON_BREAKING_SPACE}%` },
+    })
   })
 })

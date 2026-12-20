@@ -6,7 +6,7 @@ jobs:
       issues: write
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-    uses: OlivierZal/configs/.github/workflows/claude-issue-triage.yml@4c47521954103d84bcf4506565c52f7a3032c4ed # v10.0.0
+    uses: OlivierZal/configs/.github/workflows/claude-issue-triage.yml@65bc706879596200f53342691a558322bf0d920c # v10.1.0
 name: claude-issue-triage
 on:
   issues:

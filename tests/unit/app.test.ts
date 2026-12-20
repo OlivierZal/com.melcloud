@@ -1462,8 +1462,8 @@ describe('melCloudApp', () => {
       app = createApp()
       await app.onInit()
 
-      const { group1 } = app.getDriverSettings()
-      const [setting] = group1 ?? []
+      const { group1 = [] } = app.getDriverSettings()
+      const [setting] = group1
 
       expect(setting?.groupLabel).toBe('Group 1')
       expect(setting?.title).toBe('Setting 1')
@@ -1474,8 +1474,8 @@ describe('melCloudApp', () => {
       app = createApp()
       await app.onInit()
 
-      const { login } = app.getDriverSettings()
-      const [password, username] = login ?? []
+      const { login = [] } = app.getDriverSettings()
+      const [password, username] = login
 
       expect(password?.title).toBe('Password')
       expect(password?.placeholder).toBe('Your password')
