@@ -2061,6 +2061,29 @@ describe('melCloudApp', () => {
       expect(app.isRegistryListed('home')).toBe(true)
     })
 
+    // A sign-out wipes the registry and a sign-in replaces it. Since
+    // melcloud-api 63.0.0 a Home client reads signed in as soon as a
+    // sign-in stores its tokens, before that sign-in's listing lands:
+    // the session's own reading no longer covers the window, so the
+    // listing the account last gave is forgotten when either begins.
+    it.each(['classic', 'home'] as const)(
+      'should forget the %s listing until the next sync lists it again',
+      async (api) => {
+        await app.onInit()
+        await getSyncCallback()()
+        await getHomeSyncCallback()()
+
+        app.forgetListing(api)
+
+        expect(app.isRegistryListed(api)).toBe(false)
+        expect(app.isAccountEmpty(api)).toBe(false)
+
+        await (api === 'classic' ? getSyncCallback : getHomeSyncCallback)()()
+
+        expect(app.isRegistryListed(api)).toBe(true)
+      },
+    )
+
     // A logout wipes the registry, and a cycle it raced still notifies
     // over the wiped one: the session decides, at call time.
     it('should read a signed-out account as unlisted', async () => {

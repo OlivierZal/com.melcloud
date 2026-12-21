@@ -19,6 +19,7 @@ import { createInstance } from './create-test-instance.ts'
 
 const {
   authenticateMock,
+  forgetListingMock,
   getHomeDevicesByTypeMock,
   getHomeFacadeMock,
   isAccountEmptyMock,
@@ -39,6 +40,7 @@ vi.mock(import('homey'), async () => {
       Driver: createMockDriverClass({
         homey: {
           app: {
+            forgetListing: forgetListingMock,
             getHomeDevicesByType: getHomeDevicesByTypeMock,
             getHomeFacade: getHomeFacadeMock,
             homeApi: {

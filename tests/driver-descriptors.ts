@@ -299,6 +299,44 @@ export const testPairing = (
   })
 }
 
+// A sign-in from the pairing or repair wizard replaces the account's
+// session: the listing it last gave is forgotten before the sign-in
+// begins, so that nothing reads it as the new session's while that
+// sign-in's own listing has not landed.
+export const testSignInForgetsListing = (
+  getDriver: () => {
+    onPair: (session: PairSession) => Promise<void>
+    onRepair: (session: PairSession) => Promise<void>
+  },
+  {
+    api,
+    authenticateMock,
+    forgetListingMock,
+  }: {
+    readonly api: Api
+    readonly authenticateMock: ReturnType<typeof vi.fn>
+    readonly forgetListingMock: ReturnType<typeof vi.fn>
+  },
+): void => {
+  describe('sign-in from a wizard', () => {
+    it.each(['onPair', 'onRepair'] as const)(
+      'should forget the listing before the sign-in of %s',
+      async (wizard) => {
+        authenticateMock.mockResolvedValue(true)
+        const { reference, session } = createLoginSession(vi.fn())
+        await getDriver()[wizard](session)
+
+        await reference.loginHandler({ password: 'pass', username: 'user' })
+
+        expect(forgetListingMock).toHaveBeenCalledWith(api)
+        expect(forgetListingMock.mock.invocationCallOrder[0]).toBeLessThan(
+          authenticateMock.mock.invocationCallOrder[0] ?? 0,
+        )
+      },
+    )
+  })
+}
+
 export const testRepairing = (
   getDriver: () => { onRepair: (session: PairSession) => Promise<void> },
   mocks: {
