@@ -8,8 +8,8 @@ import { homeTagMappingsAtw } from '../../types/home-atw.mts'
 import manifest from '../../app.json' with { type: 'json' }
 
 interface ActionCard {
-  readonly args: readonly { readonly type: string; readonly filter?: string }[]
   readonly id: string
+  readonly args?: readonly { readonly type: string; readonly filter?: string }[]
 }
 
 // What each driver writes: an action card forwards its argument to the
@@ -31,7 +31,7 @@ const capabilities = new Set(
 const actionCards: readonly ActionCard[] = manifest.flow.actions
 
 const capabilityActions = actionCards
-  .map(({ args, id }) => ({
+  .map(({ args = [], id }) => ({
     capability: id.replace(/_action$/v, ''),
     drivers:
       /driver_id=(?<drivers>[^&]*)/v

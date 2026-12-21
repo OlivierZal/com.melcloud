@@ -1,0 +1,32 @@
+{
+  "hint": {
+    "ar": "يعيد قراءة جميع الأجهزة من MELCloud بعد بضع ثوانٍ، بدلاً من انتظار التحديث التلقائي التالي.",
+    "da": "Læser alle enheder fra MELCloud igen nogle sekunder senere i stedet for ved næste automatiske opdatering.",
+    "de": "Liest alle Geräte einige Sekunden später erneut aus MELCloud, statt bei der nächsten automatischen Aktualisierung.",
+    "en": "Reads every device from MELCloud again a few seconds later, rather than at the next automatic refresh.",
+    "es": "Vuelve a leer todos los dispositivos desde MELCloud unos segundos después, en lugar de en la próxima actualización automática.",
+    "fr": "Relit tous les appareils depuis MELCloud quelques secondes plus tard, plutôt qu'à la prochaine actualisation automatique.",
+    "it": "Rilegge tutti i dispositivi da MELCloud qualche secondo dopo, invece che al prossimo aggiornamento automatico.",
+    "ko": "다음 자동 새로고침을 기다리지 않고 몇 초 후 MELCloud에서 모든 기기를 다시 읽습니다.",
+    "nl": "Leest alle apparaten enkele seconden later opnieuw uit MELCloud, in plaats van bij de volgende automatische vernieuwing.",
+    "no": "Leser alle enheter fra MELCloud på nytt noen sekunder senere, i stedet for ved neste automatiske oppdatering.",
+    "pl": "Ponownie odczytuje wszystkie urządzenia z MELCloud kilka sekund później, zamiast przy następnym automatycznym odświeżeniu.",
+    "ru": "Повторно считывает все устройства из MELCloud через несколько секунд, не дожидаясь следующего автоматического обновления.",
+    "sv": "Läser alla enheter från MELCloud igen några sekunder senare, i stället för vid nästa automatiska uppdatering."
+  },
+  "title": {
+    "ar": "تحديث من MELCloud",
+    "da": "Opdater fra MELCloud",
+    "de": "Von MELCloud aktualisieren",
+    "en": "Refresh from MELCloud",
+    "es": "Actualizar desde MELCloud",
+    "fr": "Rafraîchir depuis MELCloud",
+    "it": "Aggiorna da MELCloud",
+    "ko": "MELCloud에서 새로고침",
+    "nl": "Vernieuwen vanuit MELCloud",
+    "no": "Oppdater fra MELCloud",
+    "pl": "Odśwież z MELCloud",
+    "ru": "Обновить из MELCloud",
+    "sv": "Uppdatera från MELCloud"
+  }
+}

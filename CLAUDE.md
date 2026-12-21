@@ -409,6 +409,28 @@ coverage.
   form held, so a start left blank or already past shows as typed until
   the zone is read again, while the unit holds the minute after the
   Apply.
+- The "Refresh from MELCloud" card (`refresh_action`, 2026-12-21, the
+  owner's go) reads MELCloud now for a change made OUTSIDE Homey: the
+  MELCloud connector for Claude (OlivierZal/melcloud-mcp) starts it after
+  each write, through a Flow a Homey Logic webhook triggers. That
+  repository's CLAUDE.md holds why it is a Flow, and why neither an app
+  webhook built into this app nor a Homey API key. `refreshFromMelcloud`
+  waits `REFRESH_SETTLE_MS` before it reads, the three seconds of the
+  library's own `SYNC_SETTLE_MS`: MELCloud applies a write
+  asynchronously, and a read inside that window carries the value from
+  before into the registry. Requests made during the wait join it, so a
+  burst of changes costs one read; one made while it reads waits anew,
+  since that read may predate its change. It then calls `fetch()` on each
+  account signed in at that moment: the library's best-effort registry
+  refresh, which reaches the devices as a sync does and restarts that
+  account's sync timer. Its limit, left as it is: `fetch()` does not
+  honour the hold a write of the app's own puts on the automatic sync, so
+  a refresh that overlaps one (a change made in Homey and elsewhere in
+  the same seconds) may show the value from before until that account's
+  next sync. The ids the app registers by hand, this one and the holiday
+  cards', are checked against `app.json` by `tests/unit/app.test.ts`: the
+  runtime throws for a card the manifest does not declare, which fails
+  `onInit`.
 - Dirty-gating: `createDirtyGate` (`@olivierzal/homey-kit/webview`) is
   the ONE primitive behind every
   webview Apply/Refresh pair (settings sections, frost/holiday/overheat

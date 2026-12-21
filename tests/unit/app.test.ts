@@ -43,6 +43,7 @@ import {
   TRANSPORT_FAILURE_CHAIN,
 } from '../transport-failure.ts'
 import settingsOptions from '../../.homeycompose/drivers/settings/options.json' with { type: 'json' }
+import manifest from '../../app.json' with { type: 'json' }
 
 vi.mock(import('../../lib/homey.mts'), async () => {
   const { mock: mockModule } = await import('@olivierzal/homey-kit/testing')
@@ -98,6 +99,7 @@ vi.mock(import('../../files.mts'), async (importOriginal) => {
 const mockApiInstance = {
   authenticate: vi.fn<() => Promise<void>>(),
   clearSync: vi.fn<() => void>(),
+  fetch: vi.fn<() => Promise<unknown[]>>(),
   getErrorLog: vi.fn<() => Promise<Result<Classic.ErrorLog>>>(),
   isAuthenticated: vi.fn<() => boolean>().mockReturnValue(true),
   registry: {
@@ -119,6 +121,7 @@ const mockHomeRegistry = {
 const mockHomeApiInstance = {
   authenticate: vi.fn<() => Promise<void>>(),
   clearSync: vi.fn<() => void>(),
+  fetch: vi.fn<() => Promise<unknown[]>>(),
   isAuthenticated: vi.fn<() => boolean>().mockReturnValue(true),
   list: vi.fn<() => Promise<unknown[]>>(),
   registry: mockHomeRegistry,
@@ -726,6 +729,18 @@ const getRunListener = (
     0,
   )
 
+const getRefresh = (): ((args: Record<string, unknown>) => unknown) =>
+  getRunListener(mockGetActionCard, mockActionRegisterRun, 'refresh_action')
+
+// Ends the settle window the latest refresh waits out.
+const endSettleWindow = (): void => {
+  getMockCallArg<() => void>(
+    mockSetTimeout,
+    mockSetTimeout.mock.calls.length - 1,
+    0,
+  )()
+}
+
 // A house both accounts list under one name, and the value its one
 // entry carries.
 const MERGED_VALUE = 'mergedBuildings_1_b_1'
@@ -815,8 +830,10 @@ describe('melCloudApp', () => {
     mockGetDrivers.mockReturnValue({})
     mockFacadeManagerGetById.mockReturnValue(null)
     mockFacadeManagerGetZones.mockReturnValue([])
+    mockApiInstance.fetch.mockResolvedValue([])
     mockApiInstance.isAuthenticated.mockReturnValue(true)
     mockApiInstance.registry.getDevices.mockReturnValue([])
+    mockHomeApiInstance.fetch.mockResolvedValue([])
     mockHomeApiInstance.isAuthenticated.mockReturnValue(true)
     mockHomeFacadeManagerGetById.mockReturnValue(null)
     mockHomeRegistry.getDevices.mockReturnValue([])
@@ -4089,6 +4106,7 @@ describe('melCloudApp', () => {
         'holiday_mode_action',
         'holiday_mode_with_time_action',
         'holiday_mode_false_action',
+        'refresh_action',
         'onoff_action',
         'thermostat_mode.zone2_action',
       ])
@@ -4700,6 +4718,70 @@ describe('melCloudApp', () => {
           )
         },
       )
+    })
+  })
+
+  // The card a Flow runs when a change was made outside Homey, such as
+  // the one the MELCloud connector for Claude starts after each write.
+  describe('refresh flow card', () => {
+    it('should read each account once the settle window of a write is over', async () => {
+      await app.onInit()
+
+      const done = getRefresh()({})
+      await settleDetached()
+
+      expect(mockSetTimeout).toHaveBeenLastCalledWith(
+        expect.any(Function),
+        3000,
+      )
+      expect(mockApiInstance.fetch).not.toHaveBeenCalled()
+      expect(mockHomeApiInstance.fetch).not.toHaveBeenCalled()
+
+      endSettleWindow()
+      await done
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('should join the requests made while it waits, and wait again for one made while it reads', async () => {
+      await app.onInit()
+      const refresh = getRefresh()
+      const read = Promise.withResolvers<unknown[]>()
+      mockApiInstance.fetch.mockReturnValueOnce(read.promise)
+      const timers = mockSetTimeout.mock.calls.length
+
+      const first = refresh({})
+      const second = refresh({})
+
+      expect(mockSetTimeout).toHaveBeenCalledTimes(timers + 1)
+
+      endSettleWindow()
+      await settleDetached()
+      const third = refresh({})
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockSetTimeout).toHaveBeenCalledTimes(timers + 2)
+
+      read.resolve([])
+      await Promise.all([first, second])
+      endSettleWindow()
+      await third
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(2)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(2)
+    })
+
+    it('should read only the accounts signed in when the window is over', async () => {
+      await app.onInit()
+
+      const done = getRefresh()({})
+      mockHomeApiInstance.isAuthenticated.mockReturnValue(false)
+      endSettleWindow()
+      await done
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).not.toHaveBeenCalled()
     })
   })
 
@@ -5470,17 +5552,28 @@ describe('melCloudApp', () => {
       expect(Object.keys(app.getDriverSettings())).toHaveLength(0)
     })
 
-    it('should register the holiday-mode cards alone', async () => {
+    // The runtime hands out the declared cards alone and throws for any
+    // other, which fails `onInit`: each id registered here is one
+    // `app.json` holds.
+    it("should register the app's own cards alone, each one declared", async () => {
       await app.onInit()
 
-      expect(mockGetActionCard.mock.calls.map(([id]) => id)).toStrictEqual([
+      const actions = mockGetActionCard.mock.calls.map(([id]) => id)
+      const conditions = mockGetConditionCard.mock.calls.map(([id]) => id)
+
+      expect(actions).toStrictEqual([
         'holiday_mode_action',
         'holiday_mode_with_time_action',
         'holiday_mode_false_action',
+        'refresh_action',
       ])
-      expect(mockGetConditionCard.mock.calls.map(([id]) => id)).toStrictEqual([
-        'holiday_mode_condition',
-      ])
+      expect(conditions).toStrictEqual(['holiday_mode_condition'])
+      expect(manifest.flow.actions.map(({ id }) => id)).toStrictEqual(
+        expect.arrayContaining(actions),
+      )
+      expect(manifest.flow.conditions.map(({ id }) => id)).toStrictEqual(
+        expect.arrayContaining(conditions),
+      )
     })
   })
 })
