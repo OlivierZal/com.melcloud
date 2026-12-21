@@ -13,6 +13,13 @@ import {
   trySetDocumentLanguage,
 } from '@olivierzal/homey-kit/webview'
 import { homeyApiGet, watchWidgetFreshness } from '@olivierzal/homey-kit/widget'
+import {
+  type TopLevelZone,
+  mergeSameNameBuildings,
+  pairSameNameBuildings,
+  sortByBuilding,
+  tagSameNameBuildings,
+} from '@olivierzal/melcloud-api/zones'
 
 import type { Homey } from '../../../public/widget.mts'
 import type { AtaGroupSettingWidgetSettings as HomeySettings } from '../../../types/widgets.mts'
@@ -21,14 +28,7 @@ import {
   showErrorLine,
   translateAriaLabels,
 } from '../../../public/dom.mts'
-import {
-  type PickerListZone,
-  mergeSameNameBuildings,
-  pairSameNameBuildings,
-  sortByBuilding,
-  tagSameNameBuildings,
-  toHouseDefault,
-} from '../../../public/zones.mts'
+import { toHouseDefault } from '../../../public/zones.mts'
 import { AnimationController, AnimationDelay } from './animation.mts'
 import { AtaValueManager } from './ata-values.mts'
 
@@ -135,7 +135,7 @@ class WidgetApp {
   // A house both accounts list under one name is ONE entry over
   // everything its two buildings hold, and a default stored on either
   // building opens on it.
-  #populateTargets(listed: readonly PickerListZone[]): void {
+  #populateTargets(listed: readonly TopLevelZone[]): void {
     const zones = sortByBuilding(mergeSameNameBuildings(listed))
     this.#ataValueManager.populateZoneOptions(tagSameNameBuildings(zones))
     this.#ataValueManager.applyDefaultZone(

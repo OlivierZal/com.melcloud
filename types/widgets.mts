@@ -1,7 +1,10 @@
-import type { HomeBuildingZone, HomeDeviceZone } from '@olivierzal/melcloud-api'
+import type {
+  HomeBuildingZone,
+  HomeDeviceZone,
+  MergedBuildingItem,
+} from '@olivierzal/melcloud-api'
 import type * as Classic from '@olivierzal/melcloud-api/classic'
 
-import type { MergedBuildingItem } from '../public/zones.mts'
 import type { BaseSettings } from './bases.mts'
 
 // Report-history cap shared by the charts widget API validation, the

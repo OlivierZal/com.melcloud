@@ -21,6 +21,7 @@ import {
   ClassicTemperature,
   classicCoolModes,
 } from '@olivierzal/melcloud-api/constants'
+import { type ListedZone, getZoneId } from '@olivierzal/melcloud-api/zones'
 
 import type { Homey } from '../../../public/widget.mts'
 import type { DriverCapabilitiesOptions } from '../../../types/driver-settings.mts'
@@ -32,7 +33,6 @@ import {
   populateZoneOptions,
   showErrorLine,
 } from '../../../public/dom.mts'
-import { type PickerZone, getZoneId } from '../../../public/zones.mts'
 
 // The generated controls are styled by element selectors in
 // `styles/layout.css` (Homey design tokens) — no utility classes needed,
@@ -269,7 +269,7 @@ export class AtaValueManager {
     }
   }
 
-  public populateZoneOptions(zones: PickerZone[] = []): void {
+  public populateZoneOptions(zones: ListedZone[] = []): void {
     populateZoneOptions(this.#zone, zones)
   }
 

@@ -4,13 +4,13 @@ import {
   createLabel,
   createOption,
 } from '@olivierzal/homey-kit/dom'
-
 import {
-  type PickerZone,
+  type ListedZone,
   getSubzones,
   getZoneId,
-  getZoneName,
-} from './zones.mts'
+} from '@olivierzal/melcloud-api/zones'
+
+import { getZoneName } from './zones.mts'
 
 // Guarded assignment: writing a value with no matching option would reset
 // the select to an empty selection. Membership is read off the options,
@@ -44,7 +44,7 @@ export const appendFormControl = (
 // option per zone, subzones right below their parent.
 export const populateZoneOptions = (
   select: HTMLSelectElement,
-  zones: readonly PickerZone[],
+  zones: readonly ListedZone[],
 ): void => {
   for (const zone of zones) {
     const { id, level, model, name } = zone

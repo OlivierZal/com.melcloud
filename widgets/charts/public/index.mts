@@ -11,6 +11,7 @@ import {
   trySetDocumentLanguage,
 } from '@olivierzal/homey-kit/webview'
 import { homeyApiGet, watchWidgetFreshness } from '@olivierzal/homey-kit/widget'
+import { getZoneId } from '@olivierzal/melcloud-api/zones'
 import {
   type ChartConfiguration,
   type ChartData,
@@ -43,7 +44,6 @@ import {
   translateAriaLabels,
 } from '../../../public/dom.mts'
 import { randomFraction } from '../../../public/random.mts'
-import { getZoneId } from '../../../public/zones.mts'
 import {
   type DaysQuery,
   type ChartsWidgetSettings as HomeySettings,
