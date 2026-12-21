@@ -45,6 +45,17 @@ import {
   clampFrostProtection,
   clampOverheatProtection,
 } from '@olivierzal/melcloud-api/protection'
+import {
+  type SameNamePair,
+  type TopLevelZone,
+  getZoneId,
+  isMergedBuildingValue,
+  mergeSameNameBuildings,
+  pairSameNameBuildings,
+  sortByBuilding,
+  tagSameNameBuildings,
+  toMergedValue,
+} from '@olivierzal/melcloud-api/zones'
 import { Temporal } from 'temporal-polyfill'
 
 import type {
@@ -69,18 +80,7 @@ import {
   populateZoneOptions as populateZoneSelect,
   translateAriaLabels,
 } from '../public/dom.mts'
-import {
-  type PickerListZone,
-  type SameNamePair,
-  getZoneId,
-  isMergedBuildingValue,
-  mergeSameNameBuildings,
-  pairSameNameBuildings,
-  sortByBuilding,
-  tagSameNameBuildings,
-  toFollowedValues,
-  toMergedValue,
-} from '../public/zones.mts'
+import { toFollowedValues } from '../public/zones.mts'
 
 // ── Helpers ──
 
@@ -396,7 +396,7 @@ const createValuesGate = (
 // the buildings owning at least one ATW, so a capable building can show
 // the "(air-to-air)" scope qualifier when its bulk write skips ATW.
 const collectOverheatZoneValues = (
-  zones: readonly PickerListZone[],
+  zones: readonly TopLevelZone[],
 ): { atwBuildings: string[]; capable: string[] } => ({
   atwBuildings: zones
     .filter((zone) => zone.model === 'homeBuildings' && zone.hasAtw)
@@ -1785,7 +1785,7 @@ class ZoneSettingsManager {
 
   // Each account's picker list as last fetched: the select shows both as
   // one list, sorted by building whichever account answered last.
-  readonly #zonesByApi: Record<Api, readonly PickerListZone[]> = {
+  readonly #zonesByApi: Record<Api, readonly TopLevelZone[]> = {
     classic: [],
     home: [],
   }
@@ -1948,7 +1948,7 @@ class ZoneSettingsManager {
     }
   }
 
-  public populateZoneOptions(api: Api, zones: readonly PickerListZone[]): void {
+  public populateZoneOptions(api: Api, zones: readonly TopLevelZone[]): void {
     const formerPairs = pairSameNameBuildings(this.#listedZones())
     this.#zonesByApi[api] = zones
     const listed = this.#listedZones()
@@ -2274,7 +2274,7 @@ class ZoneSettingsManager {
   }
 
   // What the two accounts list now, as one list.
-  #listedZones(): PickerListZone[] {
+  #listedZones(): TopLevelZone[] {
     return [...this.#zonesByApi.classic, ...this.#zonesByApi.home]
   }
 
@@ -2350,7 +2350,7 @@ class ZoneSettingsManager {
   // was, going along with a building to the house it became and with a
   // house that came apart to its building that stays.
   #rebuildZoneOptions(
-    listed: readonly PickerListZone[],
+    listed: readonly TopLevelZone[],
     formerPairs: readonly SameNamePair[],
   ): void {
     const zones = sortByBuilding(mergeSameNameBuildings(listed))
@@ -2385,7 +2385,7 @@ class ZoneSettingsManager {
 
   // Read anew at every fill, off what the two accounts list now: a
   // target that stopped being eligible leaves with the list that says so.
-  #registerOverheatZones(zones: readonly PickerListZone[]): void {
+  #registerOverheatZones(zones: readonly TopLevelZone[]): void {
     const { atwBuildings, capable } = collectOverheatZoneValues(zones)
     this.#overheatCapableValues = new Set(capable)
     this.#atwBuildingValues = new Set(atwBuildings)

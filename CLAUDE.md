@@ -253,8 +253,12 @@ coverage.
   the widget filters per chart client-side). The zone pickers keep one
   route per dialect (`/classic/buildings`, `/home/targets[/ata]`) and
   show ONE list sorted by building name, through `sortByBuilding`
-  (`public/zones.mts`, keyed by `toBuildingKey`, so the same house's
-  buildings compare equal): a Classic building carries its nested
+  (melcloud-api's `/zones` since 62.4.0, keyed by `toBuildingKey`, so
+  the same house's buildings compare equal; the whole rule of this
+  bullet is the library's, shared with the MELCloud connector for
+  Claude, and `public/zones.mts` keeps what this app alone adds to it:
+  `getZoneName`, `toHouseDefault`, `toFollowedValues`): a Classic
+  building carries its nested
   subzones, a Home building its devices, and the stable sort keeps each
   block whole. The settings page lists what each signed-in account
   LISTS, whatever Homey holds of it, on both accounts (46.19.0; until
@@ -1798,8 +1802,9 @@ re-deriving one:
 - `tests/helpers.ts` keeps only this app's own doubles:
   `createEnergyReportMock` and the `createMockDeviceClass` /
   `createMockDriverClass` re-exports.
-- `public/dom.mts`, `public/random.mts`, `public/zones.mts`, and the
-  drivers themselves.
+- `public/dom.mts`, `public/random.mts`, `public/zones.mts` (the
+  picker's indentation and the two selection helpers; the zone list's
+  own rule is melcloud-api's `/zones`), and the drivers themselves.
 - `homey-override.d.ts` keeps its `declare module 'homey'` block:
   module augmentation cannot be packaged. Since the SDK types 1.x it
   holds ONE thing, the `HomeyTypes` seam

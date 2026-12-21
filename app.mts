@@ -41,6 +41,20 @@ import {
   NoChangesError,
   resolveErrorLogWindow,
 } from '@olivierzal/melcloud-api'
+import {
+  type MergedBuildingItem,
+  type SameNamePair,
+  getHomeBuildingId,
+  getHomeDeviceId,
+  getZoneId,
+  isHomeBuildingValue,
+  isHomeDeviceValue,
+  isMergedBuildingValue,
+  pairSameNameBuildings,
+  tagSameNameBuildings,
+  toMergedItem,
+  toMergedValue,
+} from '@olivierzal/melcloud-api/zones'
 import { Intl, Temporal } from 'temporal-polyfill'
 import * as Classic from '@olivierzal/melcloud-api/classic'
 import * as Home from '@olivierzal/melcloud-api/home'
@@ -84,20 +98,6 @@ import {
 import { App } from './lib/homey.mts'
 import { failureCause, unwrapResult } from './lib/unwrap-result.mts'
 import { toNonNegativeInt, toZoneValueData } from './lib/validation.mts'
-import {
-  type MergedBuildingItem,
-  type SameNamePair,
-  getHomeBuildingId,
-  getHomeDeviceId,
-  getZoneId,
-  isHomeBuildingValue,
-  isHomeDeviceValue,
-  isMergedBuildingValue,
-  pairSameNameBuildings,
-  tagSameNameBuildings,
-  toMergedItem,
-  toMergedValue,
-} from './public/zones.mts'
 import { fanSpeedValues } from './types/ata-erv.mts'
 import {
   type ManifestDriverCapabilitiesOptions,
