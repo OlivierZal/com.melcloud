@@ -118,6 +118,10 @@ const isAirToAir = ({ driver: { type } }: MELCloudDevice): boolean =>
 const HOLIDAY_MODE_MAX_DURATION_DAYS = 365
 const HOLIDAY_MODE_OFF_DURATION = 0
 
+// MELCloud applies a write asynchronously: read within this window after
+// it, a unit still answers the value from before.
+const REFRESH_SETTLE_MS = 3000
+
 const DRIVER_IDS_BY_TYPE: Partial<Record<DeviceType, string>> = {
   [Classic.DeviceType.Ata]: 'melcloud',
   [Classic.DeviceType.Atw]: 'melcloud_atw',
@@ -424,6 +428,14 @@ export default class MELCloudApp extends App {
 
   // The last unit-count line logged per account (see `#logUnitCounts`).
   readonly #loggedUnitCounts = new Map<Api, string>()
+
+  // The read the Flows running now wait for, and the timer of the settle
+  // window before it, which each request restarts
+  // (`refreshFromMelcloud`).
+  #pendingRefresh: {
+    readonly read: PromiseWithResolvers<unknown>
+    readonly timer: NodeJS.Timeout
+  } | null = null
 
   // Loss-episode ledger, written SYNCHRONOUSLY by both lib event
   // callbacks and read by the deferred halves: 'pending' = loss
@@ -797,6 +809,28 @@ export default class MELCloudApp extends App {
   // registry.
   public isRegistryListed(api: Api): boolean {
     return this.#listedApis.has(api) && this.#getClient(api).isAuthenticated()
+  }
+
+  // Reads MELCloud again now rather than at the next sync, for a change
+  // made outside Homey: the "Refresh from MELCloud" card, which the
+  // MELCloud connector for Claude starts through a Flow after each write.
+  // Each request restarts the wait that lets MELCloud apply a write: a
+  // burst of changes costs one read, made after the last of them, which
+  // every request waits for. One made while it reads waits anew, that
+  // read possibly predating its change. Each account signed in by then is
+  // read as its sync reads it, which also restarts its sync timer.
+  public async refreshFromMelcloud(): Promise<void> {
+    const pending = this.#pendingRefresh
+    this.homey.clearTimeout(pending?.timer)
+    const read = pending?.read ?? Promise.withResolvers<unknown>()
+    this.#pendingRefresh = {
+      read,
+      timer: this.homey.setTimeout(() => {
+        this.#pendingRefresh = null
+        read.resolve(this.#readSignedInAccounts())
+      }, REFRESH_SETTLE_MS),
+    }
+    await read.promise
   }
 
   public async updateDeviceSettings({
@@ -1607,6 +1641,14 @@ export default class MELCloudApp extends App {
     }
   }
 
+  async #readSignedInAccounts(): Promise<void> {
+    await Promise.all(
+      [this.#classicApi, this.#homeApi]
+        .filter((api) => api.isAuthenticated())
+        .map(async (api) => api.fetch()),
+    )
+  }
+
   // Forwards the argument to the device's own capability listener, so an
   // action card names only drivers that write its capability (pinned in
   // `tests/unit/flow-cards.test.ts`).
@@ -1654,9 +1696,10 @@ export default class MELCloudApp extends App {
   // The capability cards are app-level: one card per capability, shared
   // by every driver its device filter names, so each gets ONE listener,
   // generic over `args.device`. The manifest is the list: a card whose id
-  // names no driver capability is an app card of its own (holiday mode,
-  // below), and a declared card the runtime cannot hand out throws from
-  // `onInit` — a contract break, never swallowed.
+  // names no driver capability is an app card of its own (holiday mode
+  // and refresh, `#registerFlowListeners`), and a declared card the
+  // runtime cannot hand out throws from `onInit` — a contract break,
+  // never swallowed.
   #registerCapabilityFlowListeners(): void {
     const { actions = [], conditions = [] } = this.homey.manifest.flow ?? {}
     const capabilities = new Set(
@@ -1697,6 +1740,9 @@ export default class MELCloudApp extends App {
     this.#registerHolidayModeCard('holiday_mode_false_action', () => ({
       isEnabled: false,
     }))
+    this.homey.flow
+      .getActionCard('refresh_action')
+      .registerRunListener(async () => this.refreshFromMelcloud())
     this.#registerHolidayModeCondition()
     this.#registerCapabilityFlowListeners()
   }

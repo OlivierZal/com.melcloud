@@ -43,6 +43,7 @@ import {
   TRANSPORT_FAILURE_CHAIN,
 } from '../transport-failure.ts'
 import settingsOptions from '../../.homeycompose/drivers/settings/options.json' with { type: 'json' }
+import manifest from '../../app.json' with { type: 'json' }
 
 vi.mock(import('../../lib/homey.mts'), async () => {
   const { mock: mockModule } = await import('@olivierzal/homey-kit/testing')
@@ -98,6 +99,7 @@ vi.mock(import('../../files.mts'), async (importOriginal) => {
 const mockApiInstance = {
   authenticate: vi.fn<() => Promise<void>>(),
   clearSync: vi.fn<() => void>(),
+  fetch: vi.fn<() => Promise<unknown[]>>(),
   getErrorLog: vi.fn<() => Promise<Result<Classic.ErrorLog>>>(),
   isAuthenticated: vi.fn<() => boolean>().mockReturnValue(true),
   registry: {
@@ -119,6 +121,7 @@ const mockHomeRegistry = {
 const mockHomeApiInstance = {
   authenticate: vi.fn<() => Promise<void>>(),
   clearSync: vi.fn<() => void>(),
+  fetch: vi.fn<() => Promise<unknown[]>>(),
   isAuthenticated: vi.fn<() => boolean>().mockReturnValue(true),
   list: vi.fn<() => Promise<unknown[]>>(),
   registry: mockHomeRegistry,
@@ -175,8 +178,8 @@ const mockGetTimezone = vi.fn<() => string>().mockReturnValue('Europe/Paris')
 const mockSettingsGet = vi.fn<(key: string) => unknown>()
 const mockSettingsSet = vi.fn<(key: string, value: string) => void>()
 const mockSettingsUnset = vi.fn<(key: string) => void>()
-const mockSetTimeout =
-  vi.fn<(callback: () => Promise<void> | void, ms: number) => void>()
+const mockClearTimeout = vi.fn<(timer?: NodeJS.Timeout) => void>()
+const mockSetTimeout = vi.fn<(callback: () => void, ms: number) => unknown>()
 const mockCreateNotification = vi.fn<() => Promise<void>>()
 
 const mockRealtime = vi
@@ -353,6 +356,7 @@ const createApp = (): InstanceType<typeof MelCloudApp> => {
       value: {
         __: mockTranslate,
         api: { realtime: mockRealtime },
+        clearTimeout: mockClearTimeout,
         clock: { getTimezone: mockGetTimezone },
         dashboards: { getWidget: mockGetWidget },
         drivers: { getDrivers: mockGetDrivers },
@@ -726,6 +730,9 @@ const getRunListener = (
     0,
   )
 
+const getRefresh = (): ((args: Record<string, unknown>) => unknown) =>
+  getRunListener(mockGetActionCard, mockActionRegisterRun, 'refresh_action')
+
 // A house both accounts list under one name, and the value its one
 // entry carries.
 const MERGED_VALUE = 'mergedBuildings_1_b_1'
@@ -815,8 +822,10 @@ describe('melCloudApp', () => {
     mockGetDrivers.mockReturnValue({})
     mockFacadeManagerGetById.mockReturnValue(null)
     mockFacadeManagerGetZones.mockReturnValue([])
+    mockApiInstance.fetch.mockResolvedValue([])
     mockApiInstance.isAuthenticated.mockReturnValue(true)
     mockApiInstance.registry.getDevices.mockReturnValue([])
+    mockHomeApiInstance.fetch.mockResolvedValue([])
     mockHomeApiInstance.isAuthenticated.mockReturnValue(true)
     mockHomeFacadeManagerGetById.mockReturnValue(null)
     mockHomeRegistry.getDevices.mockReturnValue([])
@@ -4089,6 +4098,7 @@ describe('melCloudApp', () => {
         'holiday_mode_action',
         'holiday_mode_with_time_action',
         'holiday_mode_false_action',
+        'refresh_action',
         'onoff_action',
         'thermostat_mode.zone2_action',
       ])
@@ -4700,6 +4710,102 @@ describe('melCloudApp', () => {
           )
         },
       )
+    })
+  })
+
+  // The card a Flow runs when a change was made outside Homey, such as
+  // the one the MELCloud connector for Claude starts after each write.
+  describe('refresh flow card', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      mockSetTimeout.mockImplementation((callback, ms) =>
+        setTimeout(callback, ms),
+      )
+      mockClearTimeout.mockImplementation((timer) => {
+        clearTimeout(timer)
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+      mockSetTimeout.mockReset()
+      mockClearTimeout.mockReset()
+    })
+
+    it('should read each account once the settle window of a write is over', async () => {
+      await app.onInit()
+
+      const done = getRefresh()({})
+      await vi.advanceTimersByTimeAsync(2999)
+
+      expect(mockApiInstance.fetch).not.toHaveBeenCalled()
+      expect(mockHomeApiInstance.fetch).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    // A change made 2.9 s after the first gets the whole window: read
+    // sooner, it would show the value from before until the next sync.
+    it('should restart the window at each request, and read once after the last', async () => {
+      await app.onInit()
+      const refresh = getRefresh()
+
+      const first = refresh({})
+      await vi.advanceTimersByTimeAsync(2900)
+      const second = refresh({})
+      await vi.advanceTimersByTimeAsync(2999)
+
+      expect(mockApiInstance.fetch).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await Promise.all([first, second])
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('should end once the read is over, and wait anew for a request made while it reads', async () => {
+      await app.onInit()
+      const refresh = getRefresh()
+      const read = Promise.withResolvers<unknown[]>()
+      mockApiInstance.fetch.mockReturnValueOnce(read.promise)
+      const onEnd = vi.fn<() => void>()
+
+      const first = (async (): Promise<void> => {
+        await refresh({})
+        onEnd()
+      })()
+      await vi.advanceTimersByTimeAsync(3000)
+      const second = refresh({})
+
+      expect(onEnd).not.toHaveBeenCalled()
+
+      read.resolve([])
+      await first
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(3000)
+      await second
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(2)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(2)
+    })
+
+    it('should read only the accounts signed in when the window is over', async () => {
+      await app.onInit()
+
+      const done = getRefresh()({})
+      mockHomeApiInstance.isAuthenticated.mockReturnValue(false)
+      await vi.advanceTimersByTimeAsync(3000)
+      await done
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).not.toHaveBeenCalled()
     })
   })
 
@@ -5470,17 +5576,28 @@ describe('melCloudApp', () => {
       expect(Object.keys(app.getDriverSettings())).toHaveLength(0)
     })
 
-    it('should register the holiday-mode cards alone', async () => {
+    // The runtime hands out the declared cards alone and throws for any
+    // other, which fails `onInit`: each id registered here is one
+    // `app.json` holds.
+    it("should register the app's own cards alone, each one declared", async () => {
       await app.onInit()
 
-      expect(mockGetActionCard.mock.calls.map(([id]) => id)).toStrictEqual([
+      const actions = mockGetActionCard.mock.calls.map(([id]) => id)
+      const conditions = mockGetConditionCard.mock.calls.map(([id]) => id)
+
+      expect(actions).toStrictEqual([
         'holiday_mode_action',
         'holiday_mode_with_time_action',
         'holiday_mode_false_action',
+        'refresh_action',
       ])
-      expect(mockGetConditionCard.mock.calls.map(([id]) => id)).toStrictEqual([
-        'holiday_mode_condition',
-      ])
+      expect(conditions).toStrictEqual(['holiday_mode_condition'])
+      expect(manifest.flow.actions.map(({ id }) => id)).toStrictEqual(
+        expect.arrayContaining(actions),
+      )
+      expect(manifest.flow.conditions.map(({ id }) => id)).toStrictEqual(
+        expect.arrayContaining(conditions),
+      )
     })
   })
 })
