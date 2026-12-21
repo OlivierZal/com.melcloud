@@ -587,15 +587,23 @@ coverage.
   by side (the 45.7.5 settings regression; a single set per section had
   hidden it for years). `settings/index.css` restacks them with a
   higher-specificity block rule. That is the general rule for ANY own
-  rule that must beat the injected sheet: its rules sit at (0,1,1) and
-  a tie falls to injection order, so the own rule needs an ancestor
+  rule that must beat the injected sheet: its rules sit at (0,1,1) and a
+  tie falls to injection order, so the own rule needs an ancestor
   selector — `body fieldset[hidden]`, `body fieldset[disabled]`,
   `body fieldset.busy-scope`, the `.homey-form-group` restack — never a
-  bare (0,1,1) form. Only an on-device open can catch a lost tie (a
-  headless probe has no injected sheet), so any markup change that
-  multiplies `homey-form-*` elements needs an on-device cold-open
-  check: the injected sheet's resets make untested combinations render
-  arbitrarily.
+  bare (0,1,1) form. No selector names an id any more
+  (`css/selector-complexity`, configs 10.2.0), which used to win by
+  weight alone: a rule chains the Homey class its element carries
+  (`.homey-form-select.zone-picker`) or names the Homey container above
+  it (`.homey-form-fieldset .account-hint`), and one class alone is the
+  spelling that loses. The sheet is in no package, so a probe stands in
+  for it with a hostile rule of that weight on every element, first then
+  last: in WebKit, 2026-12-22, no computed value of the five app pages
+  moved with the ids gone, where the one-class spelling lost 130. What
+  the real sheet does beyond that weight, only an on-device open can
+  say, so any markup change that multiplies `homey-form-*` elements
+  needs an on-device cold-open check: the injected sheet's resets make
+  untested combinations render arbitrarily.
 - Homey Energy counts a metered device from its meter and from nothing
   else — measured on a Homey Pro (2026-11: the day reports of
   2026-10-22 to 11-11, firmware 13.5.3 to 13.5.5-rc, 456 device-days, no

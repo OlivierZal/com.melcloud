@@ -5,11 +5,11 @@
 /* Homey's injected class styles can outrank the UA's `[hidden]` rule (the
    settings page fights the same specificity trap): keep the dismissed
    error truly gone, and keep the visible one from adding stray gaps. */
-#init_error {
+.homey-text-small.init-error {
   margin-block: 0 var(--homey-su-2);
 }
 
-#init_error[hidden] {
+.homey-text-small.init-error[hidden] {
   display: none;
 }
 
