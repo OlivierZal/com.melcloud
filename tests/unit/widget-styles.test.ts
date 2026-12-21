@@ -24,7 +24,7 @@ const getBootScript = (page = ''): string => {
 }
 
 const getInitErrorRules = (sheet = ''): string[] =>
-  sheet.match(/#init_error[^\{]*\{[^\}]*\}/gv) ?? []
+  sheet.match(/\.init-error[^\{]*\{[^\}]*\}/gv) ?? []
 
 describe('widget styles', () => {
   it('should keep the zone-select stylesheets byte-identical', async () => {

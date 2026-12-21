@@ -1,4 +1,4 @@
-#animation {
+.homey-widget-full .animation {
   block-size: 100%;
   inline-size: 100%;
   inset-block-start: 0;
@@ -11,21 +11,21 @@
 /* Homey's injected class styles can outrank the UA's `[hidden]` rule (the
    settings page fights the same specificity trap): keep the dismissed
    error truly gone, and keep the visible one from adding stray gaps. */
-#init_error {
+.homey-text-small.init-error {
   margin-block: 0 var(--homey-su-2);
 }
 
-#init_error[hidden] {
+.homey-text-small.init-error[hidden] {
   display: none;
 }
 
 /* The write-error twin closes the widget, under the buttons: its gap
    sits above it instead. */
-#update_error {
+.homey-text-small.update-error {
   margin-block: var(--homey-su-2) 0;
 }
 
-#update_error[hidden] {
+.homey-text-small.update-error[hidden] {
   display: none;
 }
 

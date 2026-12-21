@@ -90,14 +90,19 @@
           </select>
           <!-- Says where the units may be when the selected account is
                         signed in and lists none at all. -->
-          <div id="empty_account" aria-live="polite" hidden></div>
+          <div
+            id="empty_account"
+            class="account-hint"
+            aria-live="polite"
+            hidden
+          ></div>
         </div>
         <div id="login"></div>
         <div class="homey-form-group container">
           <button
             id="reset_credentials"
             type="button"
-            class="homey-button-primary-full"
+            class="homey-button-primary-full danger"
             data-i18n="settings.authenticate.reset"
           >
             Reset
@@ -147,7 +152,7 @@
           <div id="error_log"></div>
           <!-- Shown once a range is listed: before that there is no
                month to go back from. -->
-          <div id="error_log_older" hidden>
+          <div id="error_log_older" class="error-log-older" hidden>
             <button
               id="see_older"
               type="button"
@@ -165,7 +170,12 @@
         </legend>
         <!-- Says, for each signed-in account that lists units none of
                 which is added to Homey yet, where pairing starts. -->
-        <div id="unpaired_accounts" aria-live="polite" hidden></div>
+        <div
+          id="unpaired_accounts"
+          class="account-hint unpaired-accounts"
+          aria-live="polite"
+          hidden
+        ></div>
         <div id="settings_common"></div>
         <div class="homey-form-group container">
           <button
@@ -229,7 +239,7 @@
         <div class="homey-form-group">
           <select
             id="zones"
-            class="homey-form-select"
+            class="homey-form-select zone-picker"
             aria-label="Zones"
             data-i18n-aria-label="widgets.zones"
           ></select>

@@ -66,14 +66,19 @@
     <meta content="MELCloud air-to-air device setting" name="description" />
   </head>
   <body class="homey-widget-full homey-text-align-center">
-    <p id="init_error" class="homey-text-small" hidden role="alert"></p>
+    <p
+      id="init_error"
+      class="homey-text-small init-error"
+      hidden
+      role="alert"
+    ></p>
     <select
       id="zones"
       class="zone-select"
       aria-label="Zones"
       data-i18n-aria-label="widgets.zones"
     ></select>
-    <div id="animation"></div>
+    <div id="animation" class="animation"></div>
     <fieldset
       id="values_melcloud"
       class="busy-scope homey-text-align-left"
@@ -96,6 +101,11 @@
         Update
       </button>
     </div>
-    <p id="update_error" class="homey-text-small" hidden role="alert"></p>
+    <p
+      id="update_error"
+      class="homey-text-small update-error"
+      hidden
+      role="alert"
+    ></p>
   </body>
 </html>

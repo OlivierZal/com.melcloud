@@ -1,5 +1,8 @@
-/* Zone selector */
-#zones {
+/* Zone selector. No rule here hooks on an id: a class weighs less than
+   the injected sheet's (0,1,1), so each one is written with the Homey
+   class its element or its container already carries (see the
+   injected-cascade rule in CLAUDE.md). */
+.homey-form-select.zone-picker {
   font-weight: var(--homey-font-weight-bold);
   text-align-last: center;
 }
@@ -7,21 +10,20 @@
 /* The account hints: an emptied account under the API picker, the
    accounts with no unit added yet in the device-settings area — one
    quiet register, one line per account. */
-#empty_account,
-#unpaired_accounts {
+.homey-form-fieldset .account-hint {
   font-size: var(--homey-font-size-small);
   margin-block-start: var(--homey-su-1);
 }
 
-#unpaired_accounts {
+.account-hint.unpaired-accounts {
   margin-block-end: var(--homey-su-2);
 }
 
-#unpaired_accounts > p {
+.account-hint.unpaired-accounts > p {
   margin: 0;
 }
 
-#unpaired_accounts > p + p {
+.account-hint.unpaired-accounts > p + p {
   margin-block-start: var(--homey-su-1);
 }
 
@@ -139,7 +141,7 @@ body fieldset[hidden] {
 }
 
 /* "Previous month" sits under the listed range */
-#error_log_older {
+.homey-form-group .error-log-older {
   margin-block-start: var(--homey-su-2);
 }
 
@@ -262,8 +264,8 @@ details[open] > summary.homey-form-legend::before {
 /* Destructive twin of the filled sign-in button: the injected sheet
    ships no danger-full variant, and its filled background is a gradient
    image driven by `--homey-button-background`, so repaint that variable
-   with Homey's red (hex fallback). The id selector clears the injected
-   `[class*='-primary']` rule that sets the same variable. */
-#reset_credentials {
+   with Homey's red (hex fallback). The tag and the two classes clear the
+   injected `[class*='-primary']` rule that sets the same variable. */
+button.homey-button-primary-full.danger {
   --homey-button-background: var(--homey-color-red, rgb(216 28 29));
 }
