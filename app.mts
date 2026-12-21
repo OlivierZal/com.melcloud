@@ -431,9 +431,13 @@ export default class MELCloudApp extends App {
   // The last unit-count line logged per account (see `#logUnitCounts`).
   readonly #loggedUnitCounts = new Map<Api, string>()
 
-  // The refresh a Flow asked for, while it waits out the settle window: a
-  // request made meanwhile joins it (see `refreshFromMelcloud`).
-  #pendingRefresh: Promise<void> | null = null
+  // The read the Flows running now wait for, and the timer of the settle
+  // window before it, which each request restarts
+  // (`refreshFromMelcloud`).
+  #pendingRefresh: {
+    readonly read: PromiseWithResolvers<unknown>
+    readonly timer: NodeJS.Timeout
+  } | null = null
 
   // Loss-episode ledger, written SYNCHRONOUSLY by both lib event
   // callbacks and read by the deferred halves: 'pending' = loss
@@ -813,13 +817,24 @@ export default class MELCloudApp extends App {
   // made outside Homey: the "Refresh from MELCloud" card, which the
   // MELCloud connector for Claude starts through a Flow after each write.
   // The read waits out the window the library leaves its own writes, and
-  // a request made meanwhile joins it; one made while it reads waits
-  // anew, that read possibly predating its change. Each account signed
-  // in by then is read as its sync reads it, which also restarts its
-  // sync timer.
+  // each request made meanwhile restarts it, as the library restarts its
+  // window at each write: a burst of changes costs one read, made after
+  // the last of them, which every request waits for. One made while it
+  // reads waits anew, that read possibly predating its change. Each
+  // account signed in by then is read as its sync reads it, which also
+  // restarts its sync timer.
   public async refreshFromMelcloud(): Promise<void> {
-    this.#pendingRefresh ??= this.#refreshAfterSettle()
-    return this.#pendingRefresh
+    const pending = this.#pendingRefresh
+    this.homey.clearTimeout(pending?.timer)
+    const read = pending?.read ?? Promise.withResolvers<unknown>()
+    this.#pendingRefresh = {
+      read,
+      timer: this.homey.setTimeout(() => {
+        this.#pendingRefresh = null
+        read.resolve(this.#readSignedInAccounts())
+      }, REFRESH_SETTLE_MS),
+    }
+    await read.promise
   }
 
   public async updateDeviceSettings({
@@ -1630,11 +1645,7 @@ export default class MELCloudApp extends App {
     }
   }
 
-  async #refreshAfterSettle(): Promise<void> {
-    await new Promise<void>((resolve) => {
-      this.homey.setTimeout(resolve, REFRESH_SETTLE_MS)
-    })
-    this.#pendingRefresh = null
+  async #readSignedInAccounts(): Promise<void> {
     await Promise.all(
       [this.#classicApi, this.#homeApi]
         .filter((api) => api.isAuthenticated())

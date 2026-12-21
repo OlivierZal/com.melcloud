@@ -178,8 +178,8 @@ const mockGetTimezone = vi.fn<() => string>().mockReturnValue('Europe/Paris')
 const mockSettingsGet = vi.fn<(key: string) => unknown>()
 const mockSettingsSet = vi.fn<(key: string, value: string) => void>()
 const mockSettingsUnset = vi.fn<(key: string) => void>()
-const mockSetTimeout =
-  vi.fn<(callback: () => Promise<void> | void, ms: number) => void>()
+const mockClearTimeout = vi.fn<(timer?: NodeJS.Timeout) => void>()
+const mockSetTimeout = vi.fn<(callback: () => void, ms: number) => unknown>()
 const mockCreateNotification = vi.fn<() => Promise<void>>()
 
 const mockRealtime = vi
@@ -356,6 +356,7 @@ const createApp = (): InstanceType<typeof MelCloudApp> => {
       value: {
         __: mockTranslate,
         api: { realtime: mockRealtime },
+        clearTimeout: mockClearTimeout,
         clock: { getTimezone: mockGetTimezone },
         dashboards: { getWidget: mockGetWidget },
         drivers: { getDrivers: mockGetDrivers },
@@ -731,15 +732,6 @@ const getRunListener = (
 
 const getRefresh = (): ((args: Record<string, unknown>) => unknown) =>
   getRunListener(mockGetActionCard, mockActionRegisterRun, 'refresh_action')
-
-// Ends the settle window the latest refresh waits out.
-const endSettleWindow = (): void => {
-  getMockCallArg<() => void>(
-    mockSetTimeout,
-    mockSetTimeout.mock.calls.length - 1,
-    0,
-  )()
-}
 
 // A house both accounts list under one name, and the value its one
 // entry carries.
@@ -4724,49 +4716,81 @@ describe('melCloudApp', () => {
   // The card a Flow runs when a change was made outside Homey, such as
   // the one the MELCloud connector for Claude starts after each write.
   describe('refresh flow card', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      mockSetTimeout.mockImplementation((callback, ms) =>
+        setTimeout(callback, ms),
+      )
+      mockClearTimeout.mockImplementation((timer) => {
+        clearTimeout(timer)
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+      mockSetTimeout.mockReset()
+      mockClearTimeout.mockReset()
+    })
+
     it('should read each account once the settle window of a write is over', async () => {
       await app.onInit()
 
       const done = getRefresh()({})
-      await settleDetached()
+      await vi.advanceTimersByTimeAsync(2999)
 
-      expect(mockSetTimeout).toHaveBeenLastCalledWith(
-        expect.any(Function),
-        3000,
-      )
       expect(mockApiInstance.fetch).not.toHaveBeenCalled()
       expect(mockHomeApiInstance.fetch).not.toHaveBeenCalled()
 
-      endSettleWindow()
+      await vi.advanceTimersByTimeAsync(1)
       await done
 
       expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
       expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(1)
     })
 
-    it('should join the requests made while it waits, and wait again for one made while it reads', async () => {
+    // A change made 2.9 s after the first gets the whole window: read
+    // sooner, it would show the value from before until the next sync.
+    it('should restart the window at each request, and read once after the last', async () => {
+      await app.onInit()
+      const refresh = getRefresh()
+
+      const first = refresh({})
+      await vi.advanceTimersByTimeAsync(2900)
+      const second = refresh({})
+      await vi.advanceTimersByTimeAsync(2999)
+
+      expect(mockApiInstance.fetch).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await Promise.all([first, second])
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+      expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('should end once the read is over, and wait anew for a request made while it reads', async () => {
       await app.onInit()
       const refresh = getRefresh()
       const read = Promise.withResolvers<unknown[]>()
       mockApiInstance.fetch.mockReturnValueOnce(read.promise)
-      const timers = mockSetTimeout.mock.calls.length
+      const onEnd = vi.fn<() => void>()
 
-      const first = refresh({})
+      const first = (async (): Promise<void> => {
+        await refresh({})
+        onEnd()
+      })()
+      await vi.advanceTimersByTimeAsync(3000)
       const second = refresh({})
 
-      expect(mockSetTimeout).toHaveBeenCalledTimes(timers + 1)
-
-      endSettleWindow()
-      await settleDetached()
-      const third = refresh({})
-
-      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
-      expect(mockSetTimeout).toHaveBeenCalledTimes(timers + 2)
+      expect(onEnd).not.toHaveBeenCalled()
 
       read.resolve([])
-      await Promise.all([first, second])
-      endSettleWindow()
-      await third
+      await first
+
+      expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(3000)
+      await second
 
       expect(mockApiInstance.fetch).toHaveBeenCalledTimes(2)
       expect(mockHomeApiInstance.fetch).toHaveBeenCalledTimes(2)
@@ -4777,7 +4801,7 @@ describe('melCloudApp', () => {
 
       const done = getRefresh()({})
       mockHomeApiInstance.isAuthenticated.mockReturnValue(false)
-      endSettleWindow()
+      await vi.advanceTimersByTimeAsync(3000)
       await done
 
       expect(mockApiInstance.fetch).toHaveBeenCalledTimes(1)

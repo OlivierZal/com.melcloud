@@ -418,9 +418,15 @@ coverage.
   waits `REFRESH_SETTLE_MS` before it reads, the three seconds of the
   library's own `SYNC_SETTLE_MS`: MELCloud applies a write
   asynchronously, and a read inside that window carries the value from
-  before into the registry. Requests made during the wait join it, so a
-  burst of changes costs one read; one made while it reads waits anew,
-  since that read may predate its change. It then calls `fetch()` on each
+  before into the registry. Each request restarts the window, as the
+  library restarts its own at each write, and they share one read, made
+  after the last: a burst of changes costs one read. The first draft had
+  a request join the wait instead (review, reproduced): a second change
+  2.5 s after the first was read half a second after it was made, and
+  Homey showed the value from before for a whole sync interval. One made
+  while it reads waits anew, since that read may predate its change, and
+  the card ends once the read is over, so that a card after it in the
+  Flow sees the new values. It then calls `fetch()` on each
   account signed in at that moment: the library's best-effort registry
   refresh, which reaches the devices as a sync does and restarts that
   account's sync timer. Its limit, left as it is: `fetch()` does not
