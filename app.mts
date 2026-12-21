@@ -118,10 +118,8 @@ const isAirToAir = ({ driver: { type } }: MELCloudDevice): boolean =>
 const HOLIDAY_MODE_MAX_DURATION_DAYS = 365
 const HOLIDAY_MODE_OFF_DURATION = 0
 
-// What a refresh a Flow asks for waits before it reads: the window the
-// library leaves a write of its own before its sync reads the units
-// (`SYNC_SETTLE_MS`, @olivierzal/api-core), MELCloud applying a write
-// asynchronously, so that a read inside it carries the value from before.
+// MELCloud applies a write asynchronously: read within this window after
+// it, a unit still answers the value from before.
 const REFRESH_SETTLE_MS = 3000
 
 const DRIVER_IDS_BY_TYPE: Partial<Record<DeviceType, string>> = {
@@ -816,13 +814,11 @@ export default class MELCloudApp extends App {
   // Reads MELCloud again now rather than at the next sync, for a change
   // made outside Homey: the "Refresh from MELCloud" card, which the
   // MELCloud connector for Claude starts through a Flow after each write.
-  // The read waits out the window the library leaves its own writes, and
-  // each request made meanwhile restarts it, as the library restarts its
-  // window at each write: a burst of changes costs one read, made after
-  // the last of them, which every request waits for. One made while it
-  // reads waits anew, that read possibly predating its change. Each
-  // account signed in by then is read as its sync reads it, which also
-  // restarts its sync timer.
+  // Each request restarts the wait that lets MELCloud apply a write: a
+  // burst of changes costs one read, made after the last of them, which
+  // every request waits for. One made while it reads waits anew, that
+  // read possibly predating its change. Each account signed in by then is
+  // read as its sync reads it, which also restarts its sync timer.
   public async refreshFromMelcloud(): Promise<void> {
     const pending = this.#pendingRefresh
     this.homey.clearTimeout(pending?.timer)
