@@ -893,7 +893,20 @@ coverage.
   which is correct: its session is valid and simply has nothing to
   offer, which the list then explains (`pair.accountEmpty.home`).
   Anything deriving a name or email from `getUser()` must handle the
-  `null`.
+  `null`. Since melcloud-api 63.0.0 the answer is `true` as soon as a
+  session's tokens are stored, before `/context` has named anyone, as
+  MELCloud Classic always read over its context key. `isRegistryListed`
+  therefore no longer leans on that reading to drop a listing a sign-out
+  wiped: the app forgets the listing itself (`forgetListing`) whenever a
+  session ends or is replaced, at the settings page's sign-out and
+  sign-in and at the sign-in of the pairing and repair wizards. The
+  independent review of 2026-12-21 had the account read listed and EMPTY
+  over the wiped registry while the new sign-in's listing was in flight,
+  and until a later sync when that listing failed. Pairing shows the
+  device list over such a session, empty until its first sync lands, and
+  the settings page's `GET /sessions/home` (`ensureAuthenticated()`)
+  answers `true` at once over a session that stands, with no request to
+  MELCloud.
 - A rejection from `authenticate()` is NOT necessarily a credential
   rejection, and the TYPE is the arbiter. The library ENFORCES a
   registry sync after the server accepted the sign-in, and since

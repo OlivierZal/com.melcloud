@@ -37,6 +37,7 @@ const mockHomeIsAuthenticated = vi.fn<() => boolean>()
 const mockClassicLogOut = vi.fn<() => void>()
 const mockHomeLogOut = vi.fn<() => void>()
 const mockIsAccountEmpty = vi.fn<(api: string) => boolean>(() => false)
+const mockForgetListing = vi.fn<(api: string) => void>()
 
 const mockApp = {
   classicApi: {
@@ -46,6 +47,7 @@ const mockApp = {
     logOut: mockClassicLogOut,
   },
   error: vi.fn<(...args: readonly unknown[]) => void>(),
+  forgetListing: mockForgetListing,
   getClassicBuildings: mockGetBuildings,
   getDeviceSettings: vi.fn<() => DeviceSettings>(),
   getDriverSettings: vi.fn<() => Partial<Record<string, DriverSetting[]>>>(),
@@ -310,6 +312,27 @@ describe('api', () => {
   })
 
   describe('authentication', () => {
+    it.each([
+      { authenticate: mockClassicAuthenticate, service: 'classic' },
+      { authenticate: mockHomeAuthenticate, service: 'home' },
+    ])(
+      'should forget the $service listing before signing in',
+      async ({ authenticate, service }) => {
+        authenticate.mockResolvedValue()
+
+        await api.authenticate({
+          body: { password: 'pass', username: 'user' },
+          homey,
+          params: { api: service },
+        })
+
+        expect(mockForgetListing).toHaveBeenCalledWith(service)
+        expect(mockForgetListing.mock.invocationCallOrder[0]).toBeLessThan(
+          authenticate.mock.invocationCallOrder[0] ?? 0,
+        )
+      },
+    )
+
     it('should delegate the classic login to app.classicApi.authenticate', async () => {
       const credentials = mock<LoginCredentials>({
         password: 'pass',
@@ -545,6 +568,21 @@ describe('api', () => {
   })
 
   describe('logout', () => {
+    it.each([
+      { logOut: mockClassicLogOut, service: 'classic' },
+      { logOut: mockHomeLogOut, service: 'home' },
+    ])(
+      'should forget the $service listing as the session ends',
+      ({ logOut, service }) => {
+        api.logOut({ homey, params: { api: service } })
+
+        expect(mockForgetListing).toHaveBeenCalledWith(service)
+        expect(mockForgetListing.mock.invocationCallOrder[0]).toBeLessThan(
+          logOut.mock.invocationCallOrder[0] ?? 0,
+        )
+      },
+    )
+
     it('should delegate the Classic logout to app.classicApi.logOut', () => {
       api.logOut({ homey, params: { api: 'classic' } })
 

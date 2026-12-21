@@ -9,6 +9,7 @@ import {
   testPairing,
   testRejectedPairingHint,
   testRepairing,
+  testSignInForgetsListing,
 } from '../driver-descriptors.ts'
 import { locales } from '../locales.ts'
 import { createListDevicesSession } from '../pair-session.ts'
@@ -17,6 +18,7 @@ import { createInstance } from './create-test-instance.ts'
 
 const {
   authenticateMock,
+  forgetListingMock,
   getHomeDevicesByTypeMock,
   getHomeFacadeMock,
   isAccountEmptyMock,
@@ -35,6 +37,7 @@ vi.mock(import('homey'), async () => {
     public homey = {
       __: vi.fn<(key: string) => string>((key) => key),
       app: {
+        forgetListing: forgetListingMock,
         getHomeDevicesByType: getHomeDevicesByTypeMock,
         getHomeFacade: getHomeFacadeMock,
         homeApi: {
@@ -186,4 +189,10 @@ describe(BaseMELCloudDriver, () => {
   })
 
   testRepairing(() => driver, { authenticateMock, setHandlerMock })
+
+  testSignInForgetsListing(() => driver, {
+    api: 'home',
+    authenticateMock,
+    forgetListingMock,
+  })
 })

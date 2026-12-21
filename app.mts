@@ -468,6 +468,18 @@ export default class MELCloudApp extends App {
     await Promise.resolve()
   }
 
+  // A sign-out wipes the registry and a sign-in replaces it: the listing
+  // the account last gave no longer stands for it, until the next sync of
+  // the new session lists it again. The session's own reading used to
+  // cover that window, a MELCloud Home client reading signed in only once
+  // its listing had named the user; since melcloud-api 63.0.0 it reads
+  // signed in as soon as a sign-in stores its tokens, before the listing,
+  // and an account then read listed and EMPTY over the wiped registry.
+  // Every entry point that ends or replaces a session calls this first.
+  public forgetListing(api: Api): void {
+    this.#listedApis.delete(api)
+  }
+
   public getClassicAtaCapabilities(): [
     keyof Classic.GroupState & keyof Classic.ListDeviceDataAta,
     DriverCapabilitiesOptions,
@@ -779,9 +791,10 @@ export default class MELCloudApp extends App {
   // that misses is a unit gone (the SDK dropped the entry, the unit left
   // the account, the account moved to MELCloud Home) rather than one not
   // listed yet. Neither registry carries a synced-yet flag, so the app
-  // records each account's first notification. The session is read at
-  // call time: a logout wipes the registry, and a cycle it raced still
-  // notifies over the wiped one.
+  // records each account's first notification, forgotten when a session
+  // ends or is replaced (`forgetListing`). The session is read at call
+  // time as well: a cycle a logout raced still notifies over the wiped
+  // registry.
   public isRegistryListed(api: Api): boolean {
     return this.#listedApis.has(api) && this.#getClient(api).isAuthenticated()
   }

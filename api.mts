@@ -115,6 +115,7 @@ const api = {
   }): Promise<AuthenticationResult> => {
     const service = toApi(params.api)
     const client = getApiClient(homey, service)
+    homey.app.forgetListing(service)
     try {
       await client.authenticate(body)
     } catch (error) {
@@ -256,6 +257,7 @@ const api = {
   }): void => {
     const service = toApi(params.api)
     logSettingsRoute(homey.app, `DELETE /sessions/${service}`)
+    homey.app.forgetListing(service)
     getApiClient(homey, service).logOut()
   },
   logWebviewBoot: ({

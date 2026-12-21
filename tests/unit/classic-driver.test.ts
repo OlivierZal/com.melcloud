@@ -9,6 +9,7 @@ import {
   testPairing,
   testRejectedPairingHint,
   testRepairing,
+  testSignInForgetsListing,
 } from '../driver-descriptors.ts'
 import { createListDevicesSession } from '../pair-session.ts'
 import {
@@ -19,6 +20,7 @@ import {
 
 const {
   authenticateMock,
+  forgetListingMock,
   isAccountEmptyMock,
   isAuthenticatedMock,
   isPairingMisdirectedMock,
@@ -26,6 +28,7 @@ const {
   showViewMock,
 } = vi.hoisted(() => ({
   authenticateMock: vi.fn<(data: unknown) => Promise<boolean>>(),
+  forgetListingMock: vi.fn<(api: string) => void>(),
   isAccountEmptyMock: vi.fn<(api: string) => boolean>(() => false),
   isAuthenticatedMock: vi.fn<() => boolean>().mockReturnValue(false),
   isPairingMisdirectedMock: vi.fn<(api: string) => boolean>(() => false),
@@ -46,6 +49,7 @@ vi.mock(import('homey'), async () => {
           authenticate: authenticateMock,
           isAuthenticated: isAuthenticatedMock,
         },
+        forgetListing: forgetListingMock,
         getDevicesByType: vi
           .fn<(type: number) => readonly unknown[]>()
           .mockReturnValue([]),
@@ -140,4 +144,10 @@ describe(ClassicMELCloudDriver, () => {
   })
 
   testRepairing(() => driver, { authenticateMock, setHandlerMock })
+
+  testSignInForgetsListing(() => driver, {
+    api: 'classic',
+    authenticateMock,
+    forgetListingMock,
+  })
 })

@@ -72,6 +72,7 @@ export abstract class BaseMELCloudDriver extends Driver {
 
   #registerLoginHandler(session: PairSession): void {
     session.setHandler('login', async (data: LoginCredentials) => {
+      this.homey.app.forgetListing(this.api)
       try {
         await this.client.authenticate(data)
         return true
