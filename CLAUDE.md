@@ -1166,10 +1166,24 @@ coverage.
   that never communicated, keeps the undated `errors.unitStale`. The
   seam is `unreachableMessage`, a getter of the base device the Classic
   device overrides; Home keeps `errors.unitOffline` undated, its wire
-  giving a boolean and no date (the streak it is judged on starts with
-  the app's own process). The log's side is the SDK's: since 62.3.0 the
-  first sync that reads a unit silent writes one ERROR line with the
-  same stamp, which a report keeps far longer than its `log` lines.
+  giving a boolean and no date. The log's side is the SDK's: since
+  62.3.0 the first sync that reads a unit silent writes one ERROR line
+  with the same stamp, which a report keeps far longer than its `log`
+  lines.
+- A MELCloud Home unit cut off for more than a day stays greyed across a
+  restart of the app since melcloud-api 63.2.0. Its wire says
+  `isConnected: false` and never since when, so the day is counted from
+  the first sync that finds the unit cut off, a start the SDK kept in
+  memory: each restart, an app update included, gave such a tile 24 h of
+  "available" over a unit nobody could reach. The start is a setting now
+  (`homeDisconnections`, a JSON object of instants by unit id, there
+  only while a unit is cut off), so `isAvailable` is right from the
+  first sync, and that sync writes the SDK's line with the date: an
+  ERROR once the day has passed. The way back needs nothing: on both
+  accounts every sync calls `setAvailable` or `setUnavailable` from
+  `isAvailable` (`syncAvailability`), so a unit MELCloud hears again is
+  available at the next one, within a minute on Home and five on
+  Classic.
 - Report 2026-11-23, "target temperature reverts to an old setting" on
   a Classic air-to-air unit. The log settled it: a Flow asked 16.4,
   then 16, 15.6 and 15.2, MELCloud accepted each write (200, the value
@@ -1196,15 +1210,18 @@ coverage.
   its flags, and nothing on a device's write path reads to confirm it
   (the owner's rule; the SDK pins it on its transport, and a read right
   after a POST answers the value just written, for minutes, saying
-  nothing of the unit). ONE read does follow a write here, and has since
-  the widget's real-time path exists: every Classic device sync pushes
-  `deviceupdate`, the sync a write triggers included, and an ATA group
-  widget OPEN on that zone answers a second later with a group read
-  (`/Group/Get`). Its answer repaints the widget's pristine controls and
-  nothing else: no model, no capability, no write. On a group whose
-  units hold different setpoints it answers no setpoint at all, before
-  a unit's write as after it (measured 2026-11-23); a group holding one
-  setpoint is not measured. Existing behaviour, left as it is. The
+  nothing of the unit). Nothing at all reads MELCloud behind a Classic
+  write to a unit since melcloud-api 63.1.0. One read did until then:
+  every Classic device sync pushes `deviceupdate`, the sync a write
+  triggers included, and an ATA group widget OPEN on that zone answers a
+  second later by asking for the group (`getTargetAtaState`), which went
+  out as `/Group/Get`. That route fails for some buildings whose units
+  the listing gives well, and answered no setpoint for a group of mixed
+  ones. The widget asks as before and the SDK answers off the units it
+  has synced, no request sent: the value they share, `null` where they
+  differ. So the widget shows a Classic zone as of the last sync, five
+  minutes at most, or of the last write; its Refresh button repaints
+  what the page holds and asks for nothing (`displayValues`). The
   owner's word of that day covers both sides: no read and no extra call
   is to be ADDED around a write, since a second source can only bring an
   old value back over a good one, and what works is not re-engineered

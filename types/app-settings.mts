@@ -9,10 +9,12 @@ export interface HomeySettings {
   readonly contextKey?: string | null
   readonly expiry?: string | null
   readonly homeAccessToken?: string | null
+  readonly homeDisconnections?: string | null
   readonly homeExpiry?: string | null
   readonly homeLoginBackoffUntil?: string | null
   readonly homePassword?: string | null
   readonly homeRefreshToken?: string | null
+  readonly homeRenewalBackoffUntil?: string | null
   readonly homeUsername?: string | null
   readonly loginBackoffUntil?: string | null
   readonly notifiedVersion?: string | null
