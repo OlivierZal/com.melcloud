@@ -24,15 +24,16 @@
       "reset": "Reset",
       "resetConfirm": "This immediately signs out the selected account and clears its saved credentials.",
       "rejected": {
-        "classic": "__name__ rejected these credentials — please check the email address and password. If your account was created in the MELCloud Home app, select Home above and sign in with the same credentials.",
-        "home": "__name__ rejected these credentials — please check the email address and password. If your account is a MELCloud (Classic) account, select Classic above. An account created with Sign in with Apple or Google has no password this app can use."
+        "classic": "__name__ rejected these credentials — please check the email address and password. To test them, sign in at app.melcloud.com in a private browser window. If your account was created in the MELCloud Home app, select Home above and sign in with the same credentials.",
+        "home": "__name__ rejected these credentials — please check the email address and password. To test them, sign in at melcloudhome.com in a private browser window. If your account is a MELCloud (Classic) account, select Classic above. An account created with Sign in with Apple or Google has no password this app can use."
       },
       "throttled": "__name__ is temporarily blocking sign-ins after too many attempts — please try again later.",
       "staleDevices": "Signed in, but the device list could not be refreshed — please try again later.",
       "emptyAccount": {
         "classic": "This MELCloud Classic account lists no unit the app can read. If your units moved to MELCloud Home, select Home above, sign in with your MELCloud Home account, then add your units as [Home] devices.",
         "home": "This MELCloud Home account lists no unit the app can read. If your units are still on MELCloud Classic, select Classic above and sign in with your MELCloud Classic account."
-      }
+      },
+      "unanswered": "__name__ could not be reached, or did not answer as expected. Your credentials were not refused — please try again later."
     },
     "boolean": {
       "false": "No",

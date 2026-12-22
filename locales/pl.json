@@ -24,15 +24,16 @@
       "reset": "Resetuj",
       "resetConfirm": "Spowoduje to natychmiastowe wylogowanie wybranego konta i usunięcie jego zapisanych danych logowania.",
       "rejected": {
-        "classic": "__name__ odrzucił te dane logowania — sprawdź adres e-mail i hasło. Jeśli konto zostało utworzone w aplikacji MELCloud Home, wybierz powyżej Home i zaloguj się tymi samymi danymi logowania.",
-        "home": "__name__ odrzucił te dane logowania — sprawdź adres e-mail i hasło. Jeśli to konto MELCloud (Classic), wybierz powyżej Classic. Konto utworzone za pomocą logowania przez Apple lub Google nie ma hasła, z którego ta aplikacja mogłaby skorzystać."
+        "classic": "__name__ odrzucił te dane logowania — sprawdź adres e-mail i hasło. Aby je sprawdzić, zaloguj się na app.melcloud.com w prywatnym oknie przeglądarki. Jeśli konto zostało utworzone w aplikacji MELCloud Home, wybierz powyżej Home i zaloguj się tymi samymi danymi logowania.",
+        "home": "__name__ odrzucił te dane logowania — sprawdź adres e-mail i hasło. Aby je sprawdzić, zaloguj się na melcloudhome.com w prywatnym oknie przeglądarki. Jeśli to konto MELCloud (Classic), wybierz powyżej Classic. Konto utworzone za pomocą logowania przez Apple lub Google nie ma hasła, z którego ta aplikacja mogłaby skorzystać."
       },
       "throttled": "__name__ tymczasowo blokuje logowanie po zbyt wielu próbach — spróbuj ponownie później.",
       "staleDevices": "Zalogowano, ale nie udało się odświeżyć listy urządzeń — spróbuj ponownie później.",
       "emptyAccount": {
         "classic": "To konto MELCloud Classic nie wykazuje żadnego urządzenia, które aplikacja może odczytać. Jeśli Twoje urządzenia zostały przeniesione do MELCloud Home, wybierz powyżej Home, zaloguj się na swoje konto MELCloud Home, a następnie dodaj je jako urządzenia [Home].",
         "home": "To konto MELCloud Home nie wykazuje żadnego urządzenia, które aplikacja może odczytać. Jeśli Twoje urządzenia nadal są w MELCloud Classic, wybierz powyżej Classic i zaloguj się na swoje konto MELCloud Classic."
-      }
+      },
+      "unanswered": "Nie udało się połączyć z __name__ lub odpowiedź była inna niż oczekiwana. Dane logowania nie zostały odrzucone — spróbuj ponownie później."
     },
     "boolean": {
       "false": "Nie",

@@ -12,6 +12,7 @@ import {
   type ProtectionState,
   AuthenticationError,
   AuthenticationThrottledError,
+  HttpError,
   RegistrySyncError,
 } from '@olivierzal/melcloud-api'
 import { describe, expect, it, vi } from 'vitest'
@@ -383,19 +384,6 @@ describe('api', () => {
       expect(mockClassicAuthenticate).not.toHaveBeenCalled()
     })
 
-    it('should propagate authenticate errors that carry no registry-sync wrap', async () => {
-      const error = new Error('invalid credentials')
-      mockClassicAuthenticate.mockRejectedValue(error)
-
-      await expect(
-        api.authenticate({
-          body: mock<LoginCredentials>(),
-          homey,
-          params: { api: 'classic' },
-        }),
-      ).rejects.toThrow(error)
-    })
-
     it('should reject an unknown API id before touching any client', async () => {
       await expect(
         api.authenticate({
@@ -464,6 +452,20 @@ describe('api', () => {
       },
     )
 
+    // Each points to where its account signs in by hand: a user sure of
+    // the password can tell the app's fault from the account's.
+    it.each(Object.entries(locales))(
+      'sends a refused %s user to the site of that account',
+      (_locale, { settings }) => {
+        const { classic, home } = settings.authenticate.rejected
+
+        expect(classic).toContain('app.melcloud.com')
+        expect(classic).not.toContain('melcloudhome.com')
+        expect(home).toContain('melcloudhome.com')
+        expect(home).not.toContain('app.melcloud.com')
+      },
+    )
+
     it('translates the login throttle into its localized reason', async () => {
       mockHomeAuthenticate.mockRejectedValueOnce(
         new AuthenticationThrottledError('blocked'),
@@ -478,6 +480,35 @@ describe('api', () => {
       ).rejects.toThrow('settings.authenticate.throttled')
       expect(mockTranslate).toHaveBeenCalledWith(
         'settings.authenticate.throttled',
+        { name: 'MELCloud Home' },
+      )
+    })
+  })
+
+  // Nobody judged the credentials: a network down, a server down. The
+  // user reads so, in their language; the library's own line keeps the
+  // technical reason for a report.
+  describe('unanswered sign-in', () => {
+    it.each([
+      { error: new TypeError('fetch failed'), label: 'a transport failure' },
+      {
+        error: new HttpError('Request failed with status 503', {
+          response: { data: '', headers: {}, status: 503 },
+        }),
+        label: 'a server error',
+      },
+    ])('says that nothing was refused on $label', async ({ error }) => {
+      mockHomeAuthenticate.mockRejectedValueOnce(error)
+
+      await expect(
+        api.authenticate({
+          body: mock<LoginCredentials>(),
+          homey,
+          params: { api: 'home' },
+        }),
+      ).rejects.toThrow('settings.authenticate.unanswered')
+      expect(mockTranslate).toHaveBeenCalledWith(
+        'settings.authenticate.unanswered',
         { name: 'MELCloud Home' },
       )
     })
@@ -526,7 +557,7 @@ describe('api', () => {
           homey,
           params: { api: 'classic' },
         }),
-      ).rejects.toThrow('transport down')
+      ).rejects.toThrow('settings.authenticate.unanswered')
       expect(mockClassicIsAuthenticated).not.toHaveBeenCalled()
     })
 

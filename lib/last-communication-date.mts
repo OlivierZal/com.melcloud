@@ -13,11 +13,13 @@ const toPlainDate = (stamp: string): Temporal.PlainDate | null => {
 }
 
 /**
- * When a MELCloud Home unit was cut off, as a message shown to its owner
- * spells it: the date and the time, since the message shows about an hour
- * later, when the date alone would say today. The library records an
- * instant, in UTC, so both are the ones it has where the owner lives.
- * @param since - Start of the disconnection, UTC wall clock.
+ * When MELCloud lost a unit, as a message shown to its owner spells it:
+ * the date and the time, since the message can show an hour later, when
+ * the date alone would say today. The library gives an instant, in UTC, so
+ * both are the ones it has where the owner lives: the start of the
+ * disconnection of a MELCloud Home unit, the last contact with a MELCloud
+ * Classic one that did not receive an order.
+ * @param since - The instant, UTC wall clock.
  * @param options - How it reads.
  * @param options.locale - The language it is spelled in.
  * @param options.timeZone - The zone whose clock it is read on.

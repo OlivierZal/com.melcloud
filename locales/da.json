@@ -24,15 +24,16 @@
       "reset": "Nulstil",
       "resetConfirm": "Dette logger straks den valgte konto ud og rydder dens gemte legitimationsoplysninger.",
       "rejected": {
-        "classic": "__name__ afviste disse legitimationsoplysninger — kontrollér e-mailadressen og adgangskoden. Hvis din konto blev oprettet i MELCloud Home-appen, skal du vælge Home ovenfor og logge ind med de samme legitimationsoplysninger.",
-        "home": "__name__ afviste disse legitimationsoplysninger — kontrollér e-mailadressen og adgangskoden. Hvis din konto er en MELCloud-konto (Classic), skal du vælge Classic ovenfor. En konto oprettet med Log ind med Apple eller Google har ingen adgangskode, som denne app kan bruge."
+        "classic": "__name__ afviste disse legitimationsoplysninger — kontrollér e-mailadressen og adgangskoden. Test dem ved at logge ind på app.melcloud.com i et privat browservindue. Hvis din konto blev oprettet i MELCloud Home-appen, skal du vælge Home ovenfor og logge ind med de samme legitimationsoplysninger.",
+        "home": "__name__ afviste disse legitimationsoplysninger — kontrollér e-mailadressen og adgangskoden. Test dem ved at logge ind på melcloudhome.com i et privat browservindue. Hvis din konto er en MELCloud-konto (Classic), skal du vælge Classic ovenfor. En konto oprettet med Log ind med Apple eller Google har ingen adgangskode, som denne app kan bruge."
       },
       "throttled": "__name__ blokerer midlertidigt for login efter for mange forsøg — prøv igen senere.",
       "staleDevices": "Logget ind, men enhedslisten kunne ikke opdateres — prøv igen senere.",
       "emptyAccount": {
         "classic": "Denne MELCloud Classic-konto viser ingen enhed, som appen kan læse. Hvis dine enheder er flyttet til MELCloud Home, skal du vælge Home ovenfor, logge ind med din MELCloud Home-konto og derefter tilføje dine enheder som [Home]-enheder.",
         "home": "Denne MELCloud Home-konto viser ingen enhed, som appen kan læse. Hvis dine enheder stadig er på MELCloud Classic, skal du vælge Classic ovenfor og logge ind med din MELCloud Classic-konto."
-      }
+      },
+      "unanswered": "__name__ kunne ikke nås eller svarede ikke som forventet. Dine legitimationsoplysninger blev ikke afvist — prøv igen senere."
     },
     "boolean": {
       "false": "Nej",

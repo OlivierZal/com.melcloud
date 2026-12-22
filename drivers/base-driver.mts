@@ -2,12 +2,12 @@ import type PairSession from 'homey/lib/PairSession'
 import {
   type DeviceType,
   type LoginCredentials,
-  AuthenticationError,
   RegistrySyncError,
 } from '@olivierzal/melcloud-api'
 
 import type { Api, AuthenticationAPI } from '../types/api.mts'
 import { Driver } from '../lib/homey.mts'
+import { describeUnjudgedSignIn } from '../lib/unjudged-sign-in.mts'
 
 export abstract class BaseMELCloudDriver extends Driver {
   // The account this driver pairs from: names the registry its pairing
@@ -77,9 +77,6 @@ export abstract class BaseMELCloudDriver extends Driver {
         await this.client.authenticate(data)
         return true
       } catch (error) {
-        if (error instanceof AuthenticationError) {
-          return this.#rejectCredentials()
-        }
         // The library enforces a registry sync AFTER the server
         // accepted the sign-in and wraps that failure as its own TYPE:
         // a `RegistrySyncError` means the account IS signed in, so
@@ -90,7 +87,13 @@ export abstract class BaseMELCloudDriver extends Driver {
         if (error instanceof RegistrySyncError) {
           return true
         }
-        throw error
+        // Homey words `false` as wrong credentials, which is for a
+        // refusal alone: anything else says what happened.
+        const unjudged = describeUnjudgedSignIn(this.homey, this.api, error)
+        if (unjudged !== null) {
+          throw new Error(unjudged, { cause: error })
+        }
+        return this.#rejectCredentials()
       }
     })
   }

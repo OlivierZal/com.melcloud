@@ -529,8 +529,15 @@ coverage.
   dialect's driver. An account with a paired device is in use whatever
   the other lists, so a lost session or a mistyped password on it, and
   every repair (the device under repair is its own), keep the plain
-  refusal; any other refusal keeps answering false, and the
-  `RegistrySyncError` leg is untouched. Every one of these texts names
+  refusal, `false`, which Homey words itself as wrong credentials; the
+  `RegistrySyncError` leg is untouched. A sign-in MELCloud did NOT judge
+  never answers `false`: blocked for a while after too many attempts, or
+  left without an answer, it throws the sentence the settings page shows
+  too (`describeUnjudgedSignIn`, `lib/unjudged-sign-in.mts`). Until
+  2026-12-22 the first read as wrong credentials in the wizard, and the
+  second as a line of the network stack, in English, in both places. The
+  technical reason is in the log, on the library's line
+  (`Sign-in did not complete:`). Every one of these texts names
   its own dialect's driver prefix verbatim (`[Classic]`/`[Home]`) and
   never the other's, which the suites pin per locale
   (`tests/locales.ts`).
@@ -914,7 +921,9 @@ coverage.
   died with melcloud-api 51.0.0.
 - Home drivers only ship surfaces the MELCloud Home app itself exposes,
   even when the API facade can read more — no outdoor temperature on
-  Home ATW (not in the app UI; an absent setting would read as 0).
+  Home ATW (not in the app UI). A temperature the wire does not carry
+  reads `null` since melcloud-api 64.0.0, which clears the Homey value; it
+  read 0 °C until then.
   Forced hot water IS app-exposed (the DHW tab's auto/heat-now toggle,
   write path live-verified), and so are the per-zone states: the app
   displays them as a projection of the top-level `OperationMode`
@@ -964,7 +973,10 @@ coverage.
   on Home, an install with an account opens on the account in use
   (devices, else saved credentials) or on the one needing attention,
   and the Home leg adds that a
-  Sign in with Apple/Google account has no password this app can use —
+  Sign in with Apple/Google account has no password this app can use.
+  Each leg names the site where its account signs in by hand, since
+  #1820: a user sure of a password MELCloud Home had refused six times
+  had nothing to tell the app's fault from the account's —
   "Home"/"Classic" stay verbatim in all 13 locales because the option
   labels are language-neutral. Neither consults
   `isAuthenticated()` — the retired judge-by-the-session heuristic
@@ -1029,7 +1041,16 @@ coverage.
   drivers pass through to CLEAR the Homey value (the tile shows no
   state) rather than crash. The app-side converters are plain field
   picks; the last wire-number table (`operationModeStateFromDevice`)
-  died with the 55.2.0 adoption. The same boundary rule covers the
+  died with the 55.2.0 adoption. The state stored as `defrost` is the
+  FREEZE STAT, the frost protection of the installation (melcloud-api
+  64.0.0 names it so, its CLAUDE.md holds the proofs): the id stays, flows
+  have it stored, and its title says "Freeze protection" in the thirteen
+  languages, the history charts' own word
+  (`tests/unit/operational-state-labels.test.ts`). It said "Defrost" until
+  #1803 waited there, on a MELCloud Home Ecodan, for a defrost that no
+  unit shows. A defrost cycle is `alarm_generic.defrost`, MELCloud
+  Classic's `DefrostMode`; MELCloud Home reports none. The same boundary
+  rule covers the
   other library-anchored instants the drivers read off the facades —
   `hotWater.lastLegionellaActivationEpochMs` (the year-1 "never ran"
   sentinel and garbage read `null`, shown as the shared em-dash
@@ -1197,6 +1218,19 @@ coverage.
   `setUnavailable` from `isAvailable` (`syncAvailability`), so a unit
   MELCloud hears again is available at the next one, within a minute on
   Home and five on Classic.
+- An order that a Classic unit does not receive SAYS SO (2026-12-22).
+  MELCloud answers `200` to an order for a unit it has lost, and that
+  answer dates the last contact, in UTC. Report of 2026-12-20: seven fan
+  speeds asked in two minutes of a unit silent since the day before, seven
+  `200`, and nothing on the tile. `reportOrder` (Classic's alone, called
+  once an order has landed) reads that date through the SDK's
+  `readAnsweredSilence`, over an hour old: a toast with the greyed tile's
+  own sentence, the date and the time (`errors.unitStaleSince`,
+  `formatCutOff`), and one ERROR line for a report. The tile stays
+  AVAILABLE, on purpose: a device made unavailable refuses its Flows, and
+  the day's wait stays what greys a Classic unit. Nothing is read around
+  the write, and a group order from the widget says nothing, its answer
+  carrying no date.
 - Report 2026-11-23, "target temperature reverts to an old setting" on
   a Classic air-to-air unit. The log settled it: a Flow asked 16.4,
   then 16, 15.6 and 15.2, MELCloud accepted each write (200, the value

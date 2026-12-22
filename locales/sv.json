@@ -24,15 +24,16 @@
       "reset": "Återställ",
       "resetConfirm": "Detta loggar omedelbart ut det valda kontot och rensar dess sparade autentiseringsuppgifter.",
       "rejected": {
-        "classic": "__name__ avvisade dessa autentiseringsuppgifter — kontrollera e-postadressen och lösenordet. Om ditt konto skapades i appen MELCloud Home, välj Home ovan och logga in med samma autentiseringsuppgifter.",
-        "home": "__name__ avvisade dessa autentiseringsuppgifter — kontrollera e-postadressen och lösenordet. Om ditt konto är ett MELCloud-konto (Classic), välj Classic ovan. Ett konto som skapats med Logga in med Apple eller Google har inget lösenord som den här appen kan använda."
+        "classic": "__name__ avvisade dessa autentiseringsuppgifter — kontrollera e-postadressen och lösenordet. Testa dem genom att logga in på app.melcloud.com i ett privat webbläsarfönster. Om ditt konto skapades i appen MELCloud Home, välj Home ovan och logga in med samma autentiseringsuppgifter.",
+        "home": "__name__ avvisade dessa autentiseringsuppgifter — kontrollera e-postadressen och lösenordet. Testa dem genom att logga in på melcloudhome.com i ett privat webbläsarfönster. Om ditt konto är ett MELCloud-konto (Classic), välj Classic ovan. Ett konto som skapats med Logga in med Apple eller Google har inget lösenord som den här appen kan använda."
       },
       "throttled": "__name__ blockerar tillfälligt inloggningar efter för många försök — försök igen senare.",
       "staleDevices": "Inloggad, men enhetslistan kunde inte uppdateras — försök igen senare.",
       "emptyAccount": {
         "classic": "Det här MELCloud Classic-kontot listar ingen enhet som appen kan läsa. Om dina enheter har flyttats till MELCloud Home, välj Home ovan, logga in med ditt MELCloud Home-konto och lägg sedan till dina enheter som [Home]-enheter.",
         "home": "Det här MELCloud Home-kontot listar ingen enhet som appen kan läsa. Om dina enheter fortfarande finns i MELCloud Classic, välj Classic ovan och logga in med ditt MELCloud Classic-konto."
-      }
+      },
+      "unanswered": "__name__ kunde inte nås eller svarade inte som förväntat. Dina autentiseringsuppgifter avvisades inte — försök igen senare."
     },
     "boolean": {
       "false": "Nej",

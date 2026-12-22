@@ -2,15 +2,13 @@ import type { DriverSetting } from '@olivierzal/homey-kit/manifest'
 import type * as Classic from '@olivierzal/melcloud-api/classic'
 import type * as Home from '@olivierzal/melcloud-api/home'
 import type { Homey } from 'homey'
-import { getErrorMessage, logSettingsRoute } from '@olivierzal/homey-kit'
+import { logSettingsRoute } from '@olivierzal/homey-kit'
 import {
   type BaseAPIAdapter,
   type HomeBuildingZone,
   type HomeDeviceZone,
   type LoginCredentials,
   type ProtectionUpdate,
-  AuthenticationError,
-  AuthenticationThrottledError,
   RegistrySyncError,
 } from '@olivierzal/melcloud-api'
 
@@ -28,6 +26,7 @@ import type {
 } from './types/error-log.mts'
 import type { DeviceGroup } from './types/zone.mts'
 import { API_DISPLAY_NAMES } from './lib/constants.mts'
+import { describeUnjudgedSignIn } from './lib/unjudged-sign-in.mts'
 import { toNonNegativeInt } from './lib/validation.mts'
 import { getWebviewHashes } from './lib/webview-hashes.mts'
 
@@ -55,21 +54,19 @@ const getApiClient = ({ app }: Homey, service: Api): BaseAPIAdapter =>
 // The webview only receives an error MESSAGE across the app bridge, so
 // login failures are classified here, where `instanceof` still works:
 // a rejection reads differently from MELCloud's login throttle (where
-// retrying keeps the lockout alive) and from a transport failure. The
-// rejection is keyed PER API because the remedy differs: an account of
-// the other platform typed under this one is told which to select
-// (#1699), and the Home leg adds that a Sign in with Apple/Google
-// account has no usable password.
-const toLoginFailure = (homey: Homey, service: Api, error: unknown): Error => {
-  if (!(error instanceof AuthenticationError)) {
-    return new Error(getErrorMessage(error))
-  }
-  const reason =
-    error instanceof AuthenticationThrottledError
-      ? 'settings.authenticate.throttled'
-      : `settings.authenticate.rejected.${service}`
-  return new Error(homey.__(reason, { name: API_DISPLAY_NAMES[service] }))
-}
+// retrying keeps the lockout alive) and from a sign-in that got no
+// answer. The rejection is keyed PER API because the remedy differs: each
+// names the site where that account signs in by hand, an account of the
+// other platform typed under this one is told which to select (#1699),
+// and the Home leg adds that a Sign in with Apple/Google account has no
+// usable password.
+const toLoginFailure = (homey: Homey, service: Api, error: unknown): Error =>
+  new Error(
+    describeUnjudgedSignIn(homey, service, error) ??
+      homey.__(`settings.authenticate.rejected.${service}`, {
+        name: API_DISPLAY_NAMES[service],
+      }),
+  )
 
 // The registry zone tree nests devices under the building itself, its
 // areas, and its floors (which nest areas of their own)

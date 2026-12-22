@@ -39,6 +39,7 @@ vi.mock(import('homey'), async () => {
     default: {
       Driver: createMockDriverClass({
         homey: {
+          __: vi.fn<(key: string) => string>((key) => key),
           app: {
             forgetListing: forgetListingMock,
             getHomeDevicesByType: getHomeDevicesByTypeMock,

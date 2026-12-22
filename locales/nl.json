@@ -24,15 +24,16 @@
       "reset": "Opnieuw instellen",
       "resetConfirm": "Dit meldt het geselecteerde account onmiddellijk af en wist de opgeslagen inloggegevens.",
       "rejected": {
-        "classic": "__name__ heeft deze inloggegevens geweigerd — controleer het e-mailadres en het wachtwoord. Is je account aangemaakt in de MELCloud Home-app, selecteer dan hierboven Home en log in met dezelfde inloggegevens.",
-        "home": "__name__ heeft deze inloggegevens geweigerd — controleer het e-mailadres en het wachtwoord. Is je account een MELCloud-account (Classic), selecteer dan hierboven Classic. Een account dat is aangemaakt met Inloggen met Apple of Google heeft geen wachtwoord dat deze app kan gebruiken."
+        "classic": "__name__ heeft deze inloggegevens geweigerd — controleer het e-mailadres en het wachtwoord. Test ze door in een privévenster van je browser in te loggen op app.melcloud.com. Is je account aangemaakt in de MELCloud Home-app, selecteer dan hierboven Home en log in met dezelfde inloggegevens.",
+        "home": "__name__ heeft deze inloggegevens geweigerd — controleer het e-mailadres en het wachtwoord. Test ze door in een privévenster van je browser in te loggen op melcloudhome.com. Is je account een MELCloud-account (Classic), selecteer dan hierboven Classic. Een account dat is aangemaakt met Inloggen met Apple of Google heeft geen wachtwoord dat deze app kan gebruiken."
       },
       "throttled": "__name__ blokkeert aanmeldingen tijdelijk na te veel pogingen — probeer het later opnieuw.",
       "staleDevices": "Aangemeld, maar de apparatenlijst kon niet worden vernieuwd — probeer het later opnieuw.",
       "emptyAccount": {
         "classic": "Dit MELCloud Classic-account vermeldt geen enkele unit die de app kan lezen. Zijn je units naar MELCloud Home verhuisd, selecteer dan hierboven Home, log in met je MELCloud Home-account en voeg je units daarna toe als [Home]-apparaten.",
         "home": "Dit MELCloud Home-account vermeldt geen enkele unit die de app kan lezen. Staan je units nog in MELCloud Classic, selecteer dan hierboven Classic en log in met je MELCloud Classic-account."
-      }
+      },
+      "unanswered": "__name__ was niet bereikbaar of antwoordde niet zoals verwacht. Je inloggegevens zijn niet geweigerd — probeer het later opnieuw."
     },
     "boolean": {
       "false": "Nee",

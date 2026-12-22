@@ -247,7 +247,7 @@ describe('zone operation state options', () => {
   it('should have the correct values', () => {
     expect(Classic.OperationModeStateZone).toStrictEqual({
       cooling: 'cooling',
-      defrost: 'defrost',
+      freezeStat: 'defrost',
       heating: 'heating',
       idle: 'idle',
       prohibited: 'prohibited',

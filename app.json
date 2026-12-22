@@ -1678,19 +1678,19 @@
               {
                 "id": "defrost",
                 "title": {
-                  "ar": "إذابة الجليد",
-                  "da": "Afrimning",
-                  "de": "Abtauung",
-                  "en": "Defrost",
-                  "es": "Descongelación",
-                  "fr": "Dégivrage",
-                  "it": "Sbrinamento",
-                  "ko": "제상",
-                  "nl": "Ontdooien",
-                  "no": "Avfrosting",
-                  "pl": "Odszranianie",
-                  "ru": "Оттайка",
-                  "sv": "Avfrostning"
+                  "ar": "حماية من التجمد",
+                  "da": "Frostsikring",
+                  "de": "Frostschutz",
+                  "en": "Freeze protection",
+                  "es": "Protección antihielo",
+                  "fr": "Protection antigel",
+                  "it": "Protezione antigelo",
+                  "ko": "동결 방지",
+                  "nl": "Vorstbeveiliging",
+                  "no": "Frostsikring",
+                  "pl": "Ochrona przed zamarzaniem",
+                  "ru": "Защита от замерзания",
+                  "sv": "Frysskydd"
                 }
               },
               {
@@ -1814,19 +1814,19 @@
               {
                 "id": "defrost",
                 "title": {
-                  "ar": "إذابة الجليد",
-                  "da": "Afrimning",
-                  "de": "Abtauung",
-                  "en": "Defrost",
-                  "es": "Descongelación",
-                  "fr": "Dégivrage",
-                  "it": "Sbrinamento",
-                  "ko": "제상",
-                  "nl": "Ontdooien",
-                  "no": "Avfrosting",
-                  "pl": "Odszranianie",
-                  "ru": "Оттайка",
-                  "sv": "Avfrostning"
+                  "ar": "حماية من التجمد",
+                  "da": "Frostsikring",
+                  "de": "Frostschutz",
+                  "en": "Freeze protection",
+                  "es": "Protección antihielo",
+                  "fr": "Protection antigel",
+                  "it": "Protezione antigelo",
+                  "ko": "동결 방지",
+                  "nl": "Vorstbeveiliging",
+                  "no": "Frostsikring",
+                  "pl": "Ochrona przed zamarzaniem",
+                  "ru": "Защита от замерзания",
+                  "sv": "Frysskydd"
                 }
               },
               {
@@ -3667,19 +3667,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -3885,19 +3885,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -3994,19 +3994,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -4780,19 +4780,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -4998,19 +4998,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -5107,19 +5107,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -5793,19 +5793,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -6011,19 +6011,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -6120,19 +6120,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -7714,19 +7714,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -7932,19 +7932,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -8041,19 +8041,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -10560,19 +10560,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -10778,19 +10778,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {
@@ -10887,19 +10887,19 @@
             {
               "id": "defrost",
               "title": {
-                "ar": "إزالة الجليد",
-                "da": "Afrimning",
-                "de": "Abtauung",
-                "en": "Defrost",
-                "es": "Descongelación",
-                "fr": "Dégivrage",
-                "it": "Sbrinamento",
-                "ko": "제상",
-                "nl": "Ontdooien",
-                "no": "Avfrosting",
-                "pl": "Odszranianie",
-                "ru": "Разморозка",
-                "sv": "Avfrostning"
+                "ar": "حماية من التجمد",
+                "da": "Frostsikring",
+                "de": "Frostschutz",
+                "en": "Freeze protection",
+                "es": "Protección antihielo",
+                "fr": "Protection antigel",
+                "it": "Protezione antigelo",
+                "ko": "동결 방지",
+                "nl": "Vorstbeveiliging",
+                "no": "Frostsikring",
+                "pl": "Ochrona przed zamarzaniem",
+                "ru": "Защита от замерзания",
+                "sv": "Frysskydd"
               }
             },
             {

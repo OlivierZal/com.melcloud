@@ -462,6 +462,10 @@ export abstract class BaseMELCloudDevice<
     return Object.hasOwn(this.driver.tagMappings.energy, setting)
   }
 
+  // What MELCloud's answer to an order says of the unit, on the account
+  // whose answer says anything.
+  protected reportOrder?(answer: unknown): void
+
   protected async scheduleEnergyReports(): Promise<void> {
     await this.#startReport('regular')
     await this.#startReport('total')
@@ -698,21 +702,15 @@ export abstract class BaseMELCloudDevice<
     device: TFacade,
     updateData: Record<string, unknown>,
   ): Promise<boolean> {
+    let answer: unknown
     try {
-      await device.updateValues(updateData)
-      return true
+      answer = await device.updateValues(updateData)
     } catch (error) {
-      // The SDK compares what it would SEND with what the unit holds: a
-      // setpoint is rounded and bounded first, so the request logged
-      // above can differ from the synced state and still change nothing.
-      if (error instanceof NoChangesError) {
-        this.log('Not sent, it would change nothing on the unit:', updateData)
-        return false
-      }
-      logFailure(this, 'Write failed:', error)
-      await this.setWarning(error)
+      await this.#reportFailedUpdate(error, updateData)
       return false
     }
+    this.reportOrder?.(answer)
+    return true
   }
 
   #registerCapabilityListeners(): void {
@@ -764,6 +762,21 @@ export abstract class BaseMELCloudDevice<
     return this.#unitFault === null
       ? this.homey.__('errors.unitErrorUnworded')
       : this.homey.__(message, { fault: this.#unitFault })
+  }
+
+  async #reportFailedUpdate(
+    error: unknown,
+    updateData: Record<string, unknown>,
+  ): Promise<void> {
+    // The SDK compares what it would SEND with what the unit holds: a
+    // setpoint is rounded and bounded first, so the request logged
+    // above can differ from the synced state and still change nothing.
+    if (error instanceof NoChangesError) {
+      this.log('Not sent, it would change nothing on the unit:', updateData)
+      return
+    }
+    logFailure(this, 'Write failed:', error)
+    await this.setWarning(error)
   }
 
   #restoreWrites(forgotten: Map<string, RecentWrite>): void {

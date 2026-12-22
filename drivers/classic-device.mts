@@ -1,5 +1,6 @@
 import type * as Classic from '@olivierzal/melcloud-api/classic'
 import { fireAndForget } from '@olivierzal/homey-kit'
+import { readAnsweredSilence } from '@olivierzal/melcloud-api'
 
 import type {
   Capabilities,
@@ -11,7 +12,10 @@ import type {
   SetCapabilities,
 } from '../types/classic-capabilities.mts'
 import type { Settings } from '../types/device-settings.mts'
-import { formatLastCommunicationDate } from '../lib/last-communication-date.mts'
+import {
+  formatCutOff,
+  formatLastCommunicationDate,
+} from '../lib/last-communication-date.mts'
 import type { EnergyReportConfig } from './base-report.mts'
 import type { ClassicMELCloudDriver } from './classic-driver.mts'
 import { BaseMELCloudDevice } from './base-device.mts'
@@ -137,6 +141,29 @@ export abstract class ClassicMELCloudDevice<
     return entry === undefined
       ? undefined
       : this.#convertFromDevice(...entry, data)
+  }
+
+  // MELCloud takes an order for a unit it has lost like any other, and its
+  // answer dates the last contact: the user is told that the unit has not
+  // received it. The unit stays available, or its Flows would be refused.
+  protected override reportOrder(answer: Classic.SetDeviceData<T>): void {
+    const since = readAnsweredSilence(answer)
+    if (since === null) {
+      return
+    }
+    this.error(
+      `Order taken by MELCloud, not received by the unit, silent since ${since.toString()}Z`,
+    )
+    const { clock, i18n } = this.homey
+    const date = formatCutOff(since, {
+      locale: i18n.getLanguage(),
+      timeZone: clock.getTimezone(),
+    })
+    fireAndForget(
+      this.setWarning(this.homey.__('errors.unitStaleSince', { date })),
+      this,
+      'Order warning failed:',
+    )
   }
 
   protected async setCapabilityValues(
