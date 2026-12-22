@@ -758,7 +758,7 @@ describe(BaseMELCloudDevice, () => {
       Object.defineProperty(customDevice, 'deviceToCapability', {
         value: {
           measure_temperature: (facade: Home.DeviceAtaFacade): number =>
-            facade.roomTemperature * 2,
+            Number(facade.roomTemperature) * 2,
         },
       })
       await customDevice.syncFromDevice()

@@ -24,15 +24,16 @@
       "reset": "Tilbakestill",
       "resetConfirm": "Dette logger den valgte kontoen ut umiddelbart og sletter de lagrede påloggingsopplysningene.",
       "rejected": {
-        "classic": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Hvis kontoen din ble opprettet i MELCloud Home-appen, velg Home ovenfor og logg på med de samme påloggingsopplysningene.",
-        "home": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Hvis kontoen din er en MELCloud-konto (Classic), velg Classic ovenfor. En konto opprettet med Logg på med Apple eller Google har ikke noe passord som denne appen kan bruke."
+        "classic": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Test dem ved å logge på app.melcloud.com i et privat nettleservindu. Hvis kontoen din ble opprettet i MELCloud Home-appen, velg Home ovenfor og logg på med de samme påloggingsopplysningene.",
+        "home": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Test dem ved å logge på melcloudhome.com i et privat nettleservindu. Hvis kontoen din er en MELCloud-konto (Classic), velg Classic ovenfor. En konto opprettet med Logg på med Apple eller Google har ikke noe passord som denne appen kan bruke."
       },
       "throttled": "__name__ blokkerer pålogginger midlertidig etter for mange forsøk — prøv igjen senere.",
       "staleDevices": "Logget inn, men enhetslisten kunne ikke oppdateres — prøv igjen senere.",
       "emptyAccount": {
         "classic": "Denne MELCloud Classic-kontoen lister ingen enhet som appen kan lese. Hvis enhetene dine er flyttet til MELCloud Home, velg Home ovenfor, logg på med MELCloud Home-kontoen din og legg deretter til enhetene dine som [Home]-enheter.",
         "home": "Denne MELCloud Home-kontoen lister ingen enhet som appen kan lese. Hvis enhetene dine fortsatt er på MELCloud Classic, velg Classic ovenfor og logg på med MELCloud Classic-kontoen din."
-      }
+      },
+      "unanswered": "__name__ kunne ikke nås eller svarte ikke som forventet. Påloggingsopplysningene dine ble ikke avvist — prøv igjen senere."
     },
     "boolean": {
       "false": "Nei",

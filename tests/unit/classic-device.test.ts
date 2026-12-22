@@ -302,6 +302,7 @@ describe(ClassicMELCloudDevice, () => {
   // toast — and the prune test fills it.
   beforeEach(() => {
     mockFacade()
+    setValuesMock.mockResolvedValue({})
     isAccountEmptyMock.mockReturnValue(false)
     isRegistryListedMock.mockReturnValue(false)
     device = new TestDevice()
@@ -710,6 +711,38 @@ describe(ClassicMELCloudDevice, () => {
       await callback({ onoff: true })
 
       expect(setValuesMock).toHaveBeenCalledWith({ Power: true })
+    })
+
+    // MELCloud takes an order for a unit it has lost, and its answer dates
+    // the last contact. The user is told, in the Homey's language and on
+    // its clock, and nothing is closed to them.
+    it('should say since when a unit that did not receive the order has been silent', async () => {
+      setValuesMock.mockResolvedValue({
+        LastCommunication: '2026-05-03T12:22:31',
+      })
+      await device.onInit()
+      superSetWarningMock.mockClear()
+      await getCapabilityListenerCallback()({ onoff: true })
+
+      expect(superSetWarningMock.mock.calls).toStrictEqual([
+        ['errors.unitStaleSince {"date":"May 3, 2026 at 2:22 PM"}'],
+        [null],
+      ])
+      expect(device.error).toHaveBeenCalledWith(
+        'Order taken by MELCloud, not received by the unit, silent since 2026-05-03T12:22:31Z',
+      )
+      expect(device.setUnavailable).not.toHaveBeenCalled()
+    })
+
+    it('should say nothing of an order to a unit heard from just now', async () => {
+      setValuesMock.mockResolvedValue({
+        LastCommunication: Temporal.Now.plainDateTimeISO('UTC').toString(),
+      })
+      await device.onInit()
+      superSetWarningMock.mockClear()
+      await getCapabilityListenerCallback()({ onoff: true })
+
+      expect(superSetWarningMock).not.toHaveBeenCalled()
     })
 
     it('should not call updateValues when buildUpdateData returns empty object', async () => {

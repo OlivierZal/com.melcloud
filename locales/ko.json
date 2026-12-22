@@ -24,15 +24,16 @@
       "reset": "재설정",
       "resetConfirm": "선택한 계정을 즉시 로그아웃하고 저장된 자격 증명을 삭제합니다.",
       "rejected": {
-        "classic": "__name__이(가) 이 자격 증명을 거부했습니다 — 이메일 주소와 비밀번호를 확인하세요. 계정을 MELCloud Home 앱에서 만들었다면 위에서 Home을 선택하고 같은 자격 증명으로 로그인하세요.",
-        "home": "__name__이(가) 이 자격 증명을 거부했습니다 — 이메일 주소와 비밀번호를 확인하세요. 계정이 MELCloud(Classic) 계정이라면 위에서 Classic을 선택하세요. Apple 또는 Google로 로그인하여 만든 계정에는 이 앱이 사용할 수 있는 비밀번호가 없습니다."
+        "classic": "__name__이(가) 이 자격 증명을 거부했습니다 — 이메일 주소와 비밀번호를 확인하세요. 직접 확인하려면 브라우저의 비공개 창에서 app.melcloud.com에 로그인해 보세요. 계정을 MELCloud Home 앱에서 만들었다면 위에서 Home을 선택하고 같은 자격 증명으로 로그인하세요.",
+        "home": "__name__이(가) 이 자격 증명을 거부했습니다 — 이메일 주소와 비밀번호를 확인하세요. 직접 확인하려면 브라우저의 비공개 창에서 melcloudhome.com에 로그인해 보세요. 계정이 MELCloud(Classic) 계정이라면 위에서 Classic을 선택하세요. Apple 또는 Google로 로그인하여 만든 계정에는 이 앱이 사용할 수 있는 비밀번호가 없습니다."
       },
       "throttled": "시도 횟수가 너무 많아 __name__이(가) 일시적으로 로그인을 차단하고 있습니다 — 나중에 다시 시도하세요.",
       "staleDevices": "로그인되었지만 기기 목록을 새로 고칠 수 없습니다 — 나중에 다시 시도하세요.",
       "emptyAccount": {
         "classic": "이 MELCloud Classic 계정에는 앱이 읽을 수 있는 기기가 없습니다. 기기가 MELCloud Home으로 이전되었다면 위에서 Home을 선택하고 MELCloud Home 계정으로 로그인한 다음 [Home] 기기로 추가하세요.",
         "home": "이 MELCloud Home 계정에는 앱이 읽을 수 있는 기기가 없습니다. 기기가 아직 MELCloud Classic에 있다면 위에서 Classic을 선택하고 MELCloud Classic 계정으로 로그인하세요."
-      }
+      },
+      "unanswered": "__name__에 연결할 수 없거나 예상한 응답을 받지 못했습니다. 자격 증명이 거부된 것은 아닙니다 — 나중에 다시 시도하세요."
     },
     "boolean": {
       "false": "아니요",

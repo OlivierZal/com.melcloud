@@ -45,13 +45,14 @@
       "failure": "Autentisering mislyktes.",
       "legend": "Innloggingsinformasjon",
       "rejected": {
-        "classic": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Hvis kontoen din ble opprettet i MELCloud Home-appen, velg Home ovenfor og logg på med de samme påloggingsopplysningene.",
-        "home": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Hvis kontoen din er en MELCloud-konto (Classic), velg Classic ovenfor. En konto opprettet med Logg på med Apple eller Google har ikke noe passord som denne appen kan bruke."
+        "classic": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Test dem ved å logge på app.melcloud.com i et privat nettleservindu. Hvis kontoen din ble opprettet i MELCloud Home-appen, velg Home ovenfor og logg på med de samme påloggingsopplysningene.",
+        "home": "__name__ avviste disse påloggingsopplysningene — kontroller e-postadressen og passordet. Test dem ved å logge på melcloudhome.com i et privat nettleservindu. Hvis kontoen din er en MELCloud-konto (Classic), velg Classic ovenfor. En konto opprettet med Logg på med Apple eller Google har ikke noe passord som denne appen kan bruke."
       },
       "reset": "Tilbakestill",
       "resetConfirm": "Dette logger den valgte kontoen ut umiddelbart og sletter de lagrede påloggingsopplysningene.",
       "staleDevices": "Logget inn, men enhetslisten kunne ikke oppdateres — prøv igjen senere.",
       "throttled": "__name__ blokkerer pålogginger midlertidig etter for mange forsøk — prøv igjen senere.",
+      "unanswered": "__name__ kunne ikke nås eller svarte ikke som forventet. Påloggingsopplysningene dine ble ikke avvist — prøv igjen senere.",
       "unverified": "Logget inn, men økten kunne ikke bekreftes — prøv igjen."
     },
     "boolean": { "false": "Nei", "true": "Ja" },

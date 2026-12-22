@@ -2,6 +2,7 @@ import type PairSession from 'homey/lib/PairSession'
 import { mock } from '@olivierzal/homey-kit/testing'
 import {
   AuthenticationError,
+  AuthenticationThrottledError,
   RegistrySyncError,
 } from '@olivierzal/melcloud-api'
 import { describe, expect, it, vi } from 'vitest'
@@ -236,15 +237,27 @@ export const testPairing = (
       expect(result).toBe(false)
     })
 
-    it('should rethrow non-authentication errors from the login handler', async () => {
-      const error = new Error('network down')
+    // Homey words `false` as wrong credentials: a sign-in nobody judged
+    // throws what the wizard shows instead.
+    it.each([
+      {
+        error: new AuthenticationThrottledError('blocked'),
+        label: 'MELCloud blocks sign-ins for a while',
+        reason: 'settings.authenticate.throttled',
+      },
+      {
+        error: new Error('network down'),
+        label: 'MELCloud does not answer',
+        reason: 'settings.authenticate.unanswered',
+      },
+    ])('should say so in the wizard when $label', async ({ error, reason }) => {
       authenticateMock.mockRejectedValue(error)
       const { reference, session } = createLoginSession(showViewMock)
       await getDriver().onPair(session)
 
       await expect(
         reference.loginHandler({ password: 'pass', username: 'user' }),
-      ).rejects.toThrow(error)
+      ).rejects.toThrow(reason)
     })
 
     // The library enforces a registry sync AFTER the server accepted
@@ -272,15 +285,14 @@ export const testPairing = (
     // were never accepted. It is a LOGIN FAILURE, and the session is
     // never consulted.
     it('should fail the login on a transport failure over a pre-existing live session', async () => {
-      const error = new Error('transport down')
-      authenticateMock.mockRejectedValue(error)
+      authenticateMock.mockRejectedValue(new Error('transport down'))
       isAuthenticatedMock.mockReturnValue(true)
       const { reference, session } = createLoginSession(showViewMock)
       await getDriver().onPair(session)
 
       await expect(
         reference.loginHandler({ password: 'pass', username: 'user' }),
-      ).rejects.toThrow(error)
+      ).rejects.toThrow('settings.authenticate.unanswered')
       expect(isAuthenticatedMock).not.toHaveBeenCalled()
     })
 

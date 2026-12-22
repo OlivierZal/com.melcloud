@@ -24,15 +24,16 @@
       "reset": "Restablecer",
       "resetConfirm": "Esto cierra la sesión de la cuenta seleccionada de inmediato y borra sus credenciales guardadas.",
       "rejected": {
-        "classic": "__name__ rechazó estas credenciales — comprueba la dirección de correo y la contraseña. Si tu cuenta se creó en la aplicación MELCloud Home, selecciona Home arriba e inicia sesión con las mismas credenciales.",
-        "home": "__name__ rechazó estas credenciales — comprueba la dirección de correo y la contraseña. Si tu cuenta es una cuenta de MELCloud (Classic), selecciona Classic arriba. Una cuenta creada con Iniciar sesión con Apple o Google no tiene ninguna contraseña que esta aplicación pueda usar."
+        "classic": "__name__ rechazó estas credenciales — comprueba la dirección de correo y la contraseña. Para probarlas, inicia sesión en app.melcloud.com en una ventana privada del navegador. Si tu cuenta se creó en la aplicación MELCloud Home, selecciona Home arriba e inicia sesión con las mismas credenciales.",
+        "home": "__name__ rechazó estas credenciales — comprueba la dirección de correo y la contraseña. Para probarlas, inicia sesión en melcloudhome.com en una ventana privada del navegador. Si tu cuenta es una cuenta de MELCloud (Classic), selecciona Classic arriba. Una cuenta creada con Iniciar sesión con Apple o Google no tiene ninguna contraseña que esta aplicación pueda usar."
       },
       "throttled": "__name__ está bloqueando temporalmente los inicios de sesión tras demasiados intentos — inténtalo de nuevo más tarde.",
       "staleDevices": "Sesión iniciada, pero no se pudo actualizar la lista de dispositivos — inténtalo de nuevo más tarde.",
       "emptyAccount": {
         "classic": "Esta cuenta de MELCloud Classic no incluye ninguna unidad que la aplicación pueda leer. Si tus unidades se trasladaron a MELCloud Home, selecciona Home arriba, inicia sesión con tu cuenta de MELCloud Home y luego añade tus unidades como dispositivos [Home].",
         "home": "Esta cuenta de MELCloud Home no incluye ninguna unidad que la aplicación pueda leer. Si tus unidades siguen en MELCloud Classic, selecciona Classic arriba e inicia sesión con tu cuenta de MELCloud Classic."
-      }
+      },
+      "unanswered": "No se pudo conectar con __name__ o no respondió como se esperaba. Tus credenciales no fueron rechazadas — inténtalo de nuevo más tarde."
     },
     "boolean": {
       "false": "No",
