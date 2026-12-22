@@ -25,6 +25,7 @@ import {
 } from './home-base-device-test-device.ts'
 
 const {
+  getHomeDeviceMock,
   getHomeFacadeMock,
   getSettingMock,
   isAccountEmptyMock,
@@ -36,6 +37,12 @@ const {
   superLogMock,
   superSetWarningMock,
 } = vi.hoisted(() => ({
+  getHomeDeviceMock:
+    vi.fn<
+      (
+        id: string,
+      ) => { disconnectedSince: Temporal.PlainDateTime | null } | undefined
+    >(),
   getHomeFacadeMock: vi.fn<(id: string) => unknown>(),
   getSettingMock: vi.fn<(key: string) => unknown>(),
   isAccountEmptyMock: vi.fn<(api: string) => boolean>(),
@@ -136,15 +143,21 @@ vi.mock(import('homey'), async () => {
           getSetting: getSettingMock,
           homey: {
             __: vi
-              .fn<(key: string) => string>()
-              .mockImplementation((key: string) => key),
+              .fn<(key: string, tags?: Record<string, string>) => string>()
+              .mockImplementation(
+                (key: string, tags?: Record<string, string>) =>
+                  tags === undefined ? key : `${key} ${JSON.stringify(tags)}`,
+              ),
             api: { realtime: realtimeMock },
             app: {
               getHomeFacade: getHomeFacadeMock,
+              homeApi: { registry: { getById: getHomeDeviceMock } },
               isAccountEmpty: isAccountEmptyMock,
               isRegistryListed: isRegistryListedMock,
             },
             clearTimeout: vi.fn<(timer: NodeJS.Timeout | null) => void>(),
+            clock: { getTimezone: (): string => 'Europe/Paris' },
+            i18n: { getLanguage: (): string => 'en' },
             setTimeout:
               vi.fn<(callback: () => void, ms: number) => NodeJS.Timeout>(),
           },
@@ -359,12 +372,33 @@ describe(BaseMELCloudDevice, () => {
       )
     })
 
-    it('should mark the device unavailable when MELCloud reports it disconnected', async () => {
+    // The library keeps since when it has read the unit cut off, in UTC;
+    // the date its owner reads is the Homey's, a day later here.
+    it('should say since when a unit MELCloud reports disconnected has been', async () => {
+      getHomeDeviceMock.mockReturnValue({
+        disconnectedSince: Temporal.PlainDateTime.from('2026-10-02T23:30:00'),
+      })
       facadeState.isAvailable = false
       await device.syncFromDevice()
 
-      expect(device.setUnavailable).toHaveBeenCalledWith('errors.unitOffline')
+      expect(getHomeDeviceMock).toHaveBeenCalledWith('device-1')
+      expect(device.setUnavailable).toHaveBeenCalledWith(
+        'errors.unitStaleSince {"date":"October 3, 2026"}',
+      )
       expect(device.setAvailable).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { label: 'the unit has no start on record', recorded: null },
+      { label: 'the registry holds no such unit', recorded: undefined },
+    ])('should keep the undated wording when $label', async ({ recorded }) => {
+      getHomeDeviceMock.mockReturnValue(
+        recorded === undefined ? undefined : { disconnectedSince: recorded },
+      )
+      facadeState.isAvailable = false
+      await device.syncFromDevice()
+
+      expect(device.setUnavailable).toHaveBeenCalledWith('errors.unitStale')
     })
 
     it('should mark the device available again when the unit reconnects', async () => {
@@ -494,7 +528,7 @@ describe(BaseMELCloudDevice, () => {
       await device.syncFromDevice()
 
       expect(superSetWarningMock.mock.calls).toStrictEqual([
-        ['errors.unitError'],
+        ['errors.unitError {"fault":"E6"}'],
       ])
       expect(superErrorMock.mock.calls).toStrictEqual([
         [

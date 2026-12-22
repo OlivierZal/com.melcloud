@@ -6,7 +6,6 @@
     "energyReportsFailing": "Energirapportene har feilet flere ganger på rad — energiverdiene kan være utdaterte.",
     "invalidTime": "Sluttidspunktet er ugyldig.",
     "invalidHolidayModeEnd": "Slutten på feriemodus må være i fremtiden.",
-    "unitOffline": "MELCloud melder at denne enheten er frakoblet — sjekk wi-fi-tilkoblingen.",
     "unitStale": "Denne enheten har ikke kommunisert med MELCloud på over 24 timer — sjekk wi-fi-tilkoblingen.",
     "unitStaleSince": "Denne enheten har ikke kommunisert med MELCloud siden __date__ — sjekk wi-fi-tilkoblingen.",
     "unitUnreadable": "MELCloud lister ikke lenger denne enheten, eller sender data for den som appen ikke kan lese — verdiene er fryst til den kan leses igjen (detaljer i appens diagnoselogg).",
