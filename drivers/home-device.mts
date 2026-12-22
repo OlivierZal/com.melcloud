@@ -5,7 +5,7 @@ import type {
   HomeConvertToDevice,
   HomeDeviceFacade,
 } from '../types/home.mts'
-import { formatCutOffDate } from '../lib/last-communication-date.mts'
+import { formatCutOff } from '../lib/last-communication-date.mts'
 import type { EnergyReportConfig } from './base-report.mts'
 import type { HomeMELCloudDriver } from './home-driver.mts'
 import { BaseMELCloudDevice } from './base-device.mts'
@@ -49,7 +49,7 @@ export abstract class HomeMELCloudDevice<
     const since = app.homeApi.registry.getById(this.id)?.disconnectedSince
     return since === undefined || since === null
       ? null
-      : formatCutOffDate(since, {
+      : formatCutOff(since, {
           locale: i18n.getLanguage(),
           timeZone: clock.getTimezone(),
         })

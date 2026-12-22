@@ -2,7 +2,7 @@ import { Temporal } from 'temporal-polyfill'
 import { describe, expect, it } from 'vitest'
 
 import {
-  formatCutOffDate,
+  formatCutOff,
   formatLastCommunicationDate,
 } from '../../lib/last-communication-date.mts'
 
@@ -35,18 +35,26 @@ describe(formatLastCommunicationDate, () => {
   })
 })
 
-describe(formatCutOffDate, () => {
-  // An instant has a date in a zone alone: the evening of the 2nd in UTC
-  // is the 3rd for who lives in Paris.
+describe(formatCutOff, () => {
+  // An instant has a date and a time in a zone alone: the evening of the
+  // 2nd in UTC is the night of the 3rd for who lives in Paris.
   it.each([
-    { expected: '3 octobre 2026', locale: 'fr', timeZone: 'Europe/Paris' },
-    { expected: 'October 2, 2026', locale: 'en', timeZone: 'America/New_York' },
+    {
+      expected: '3 octobre 2026 à 01:30',
+      locale: 'fr',
+      timeZone: 'Europe/Paris',
+    },
+    {
+      expected: '2. Oktober 2026 um 19:30',
+      locale: 'de',
+      timeZone: 'America/New_York',
+    },
   ])(
-    'spells the date the cut-off has in $timeZone',
+    'spells the date and the time the cut-off has in $timeZone',
     ({ expected, locale, timeZone }) => {
       const since = Temporal.PlainDateTime.from('2026-10-02T23:30:00')
 
-      expect(formatCutOffDate(since, { locale, timeZone })).toBe(expected)
+      expect(formatCutOff(since, { locale, timeZone })).toBe(expected)
     },
   )
 })

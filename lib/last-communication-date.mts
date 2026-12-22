@@ -12,27 +12,26 @@ const toPlainDate = (stamp: string): Temporal.PlainDate | null => {
   }
 }
 
-const spell = (date: Temporal.PlainDate, locale: string): string =>
-  date.toLocaleString(locale, { dateStyle: 'long' })
-
 /**
- * The calendar date a MELCloud Home unit was cut off, as a message shown
- * to its owner spells it. The library records an instant, in UTC, so its
- * date is the one it has where the owner lives.
+ * When a MELCloud Home unit was cut off, as a message shown to its owner
+ * spells it: the date and the time, since the message shows about an hour
+ * later, when the date alone would say today. The library records an
+ * instant, in UTC, so both are the ones it has where the owner lives.
  * @param since - Start of the disconnection, UTC wall clock.
- * @param options - How the date reads.
- * @param options.locale - The language the date is spelled in.
- * @param options.timeZone - The zone whose calendar it is read on.
- * @returns The date in long form.
+ * @param options - How it reads.
+ * @param options.locale - The language it is spelled in.
+ * @param options.timeZone - The zone whose clock it is read on.
+ * @returns The date in long form, with the time.
  */
-export const formatCutOffDate = (
+export const formatCutOff = (
   since: Temporal.PlainDateTime,
   { locale, timeZone }: { readonly locale: string; readonly timeZone: string },
 ): string =>
-  spell(
-    since.toZonedDateTime('UTC').withTimeZone(timeZone).toPlainDate(),
-    locale,
-  )
+  since
+    .toZonedDateTime('UTC')
+    .withTimeZone(timeZone)
+    .toPlainDateTime()
+    .toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' })
 
 /**
  * The calendar date of a MELCloud Classic unit's last communication, as
@@ -51,5 +50,5 @@ export const formatLastCommunicationDate = (
   const date = lastTimestamp === undefined ? null : toPlainDate(lastTimestamp)
   return date === null || date.year < OLDEST_PLAUSIBLE_YEAR
     ? null
-    : spell(date, locale)
+    : date.toLocaleString(locale, { dateStyle: 'long' })
 }

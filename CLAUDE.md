@@ -1168,27 +1168,35 @@ coverage.
   base device words it (`unreachableMessage`) and each account's device
   answers since when (`unreachableSince`), Classic from that stamp, Home
   from the start of the disconnection the library keeps (the next
-  bullet). That start is an instant, so its date is read in the Homey's
-  zone (`formatCutOffDate`), and it is the first sync that read the unit
-  cut off: a unit cut off before the app could see it is dated from
-  there. The former Home wording, `errors.unitOffline`, is gone from the
-  thirteen locales. The log's side is the SDK's: since 62.3.0 the first
-  sync that reads a unit silent writes one ERROR line with the same
-  stamp, which a report keeps far longer than its `log` lines.
-- A MELCloud Home unit cut off for more than a day stays greyed across a
-  restart of the app since melcloud-api 63.2.0. Its wire says
-  `isConnected: false` and never since when, so the day is counted from
-  the first sync that finds the unit cut off, a start the SDK kept in
-  memory: each restart, an app update included, gave such a tile 24 h of
-  "available" over a unit nobody could reach. The start is a setting now
+  bullet). That start is an instant, so its date and time are read in the
+  Homey's zone (`formatCutOff`; the time because the message shows about
+  an hour later, when the date alone would say today), and it is the
+  first sync that read the unit cut off: a unit cut off before the app
+  could see it is dated from there. The former Home wording,
+  `errors.unitOffline`, is gone from the thirteen locales. The log's side
+  is the SDK's: since 62.3.0 the first sync that reads a unit silent
+  writes one ERROR line with the same stamp, which a report keeps far
+  longer than its `log` lines.
+- A MELCloud Home unit is greyed after an HOUR cut off since melcloud-api
+  63.3.0 (the owner's word of 2026-12-22), a Classic one after a day: the
+  SDK's CLAUDE.md holds why the two waits differ, and what is not known.
+  Both waited a day until then, and a Home unit that the MELCloud Home app
+  showed offline read available here, its tile showing the last value
+  ASKED for and taking orders nobody received. "Available" on a Home tile
+  therefore never means "connected": the setting below does.
+- It stays greyed across a restart of the app since melcloud-api 63.2.0.
+  Its wire says `isConnected: false` and never since when, so the wait is
+  counted from the first sync that finds the unit cut off, a start the
+  SDK kept in memory: each restart, an app update included, gave such a
+  tile the whole wait of "available" again. The start is a setting now
   (`homeDisconnections`, a JSON object of instants by unit id, there
-  only while a unit is cut off), so `isAvailable` is right from the
-  first sync, and that sync writes the SDK's line with the date: an
-  ERROR once the day has passed. The way back needs nothing: on both
-  accounts every sync calls `setAvailable` or `setUnavailable` from
-  `isAvailable` (`syncAvailability`), so a unit MELCloud hears again is
-  available at the next one, within a minute on Home and five on
-  Classic.
+  only while a unit is cut off, whether Homey holds the unit or not), so
+  `isAvailable` is right from the first sync, and that sync writes the
+  SDK's line with the date: an ERROR once the wait is over. The way back
+  needs nothing: on both accounts every sync calls `setAvailable` or
+  `setUnavailable` from `isAvailable` (`syncAvailability`), so a unit
+  MELCloud hears again is available at the next one, within a minute on
+  Home and five on Classic.
 - Report 2026-11-23, "target temperature reverts to an old setting" on
   a Classic air-to-air unit. The log settled it: a Flow asked 16.4,
   then 16, 15.6 and 15.2, MELCloud accepted each write (200, the value
@@ -1244,8 +1252,10 @@ coverage.
   the device type explains nothing; three mechanisms give three
   different pictures. A GREYED tile (`setUnavailable`,
   `errors.unitStaleSince`) is the facade's `isAvailable` false: MELCloud
-  Home has reported `isConnected: false` for a full day
-  (`STALE_COMMUNICATION_HOURS`, 24 h) — the unit's own cloud link is
+  Home has reported `isConnected: false` for an hour
+  (`STALE_DISCONNECTION_HOURS`; a full day at the time of this report, so
+  each episode it describes had begun a day before the tile said so) —
+  the unit's own cloud link is
   down and the MELCloud Home app shows it offline too. A HELD WARNING
   over FROZEN values (`errors.unitUnreadable`, since 46.8.0) is a
   registry miss: the cached facade throws `EntityNotFoundError` (or,
