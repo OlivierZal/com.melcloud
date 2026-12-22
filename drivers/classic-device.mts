@@ -87,20 +87,13 @@ export abstract class ClassicMELCloudDevice<
   // `emptyAccountReason`).
   protected override readonly emptyAccountReason = 'classicAccountEmpty'
 
-  // A stale unit is one whose last-communication timestamp has aged out.
-  protected override readonly unreachableWarning = 'errors.unitStale'
-
-  // The listing stamps a unit's last communication, so the message
-  // dates the silence; a stamp with no date to show keeps the undated
-  // wording.
-  protected override get unreachableMessage(): string {
-    const date = formatLastCommunicationDate(
+  // The listing stamps a unit's last communication; a stamp with no date
+  // to show answers `null`.
+  protected override get unreachableSince(): string | null {
+    return formatLastCommunicationDate(
       this.#data?.LastTimeStamp,
       this.homey.i18n.getLanguage(),
     )
-    return date === null
-      ? super.unreachableMessage
-      : this.homey.__('errors.unitStaleSince', { date })
   }
 
   get #capabilityTagEntries(): OperationalCapabilityTagEntry<T>[] {

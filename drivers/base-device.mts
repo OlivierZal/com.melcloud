@@ -118,10 +118,9 @@ export abstract class BaseMELCloudDevice<
     Record<string, CapabilityConverter>
   >
 
-  // The message a stale unit shows: the two dialects word it differently
-  // ('unitStale' reads a last-communication timestamp, 'unitOffline' a
-  // disconnection streak) even though they answer the same contract.
-  protected abstract readonly unreachableWarning: string
+  // The date MELCloud last heard from the unit, spelled for its owner:
+  // each dialect has its own way to know it.
+  protected abstract get unreachableSince(): string | null
 
   public get id(): TId {
     return this.getData().id
@@ -158,10 +157,13 @@ export abstract class BaseMELCloudDevice<
     }).filter((entry): entry is [string, string] => entry[1] !== undefined)
   }
 
-  // What a unit MELCloud cannot reach shows its owner. A dialect that
-  // can date the silence says since when.
+  // What a unit MELCloud cannot reach shows its owner: since when, or
+  // that it has been over a day where nothing dates it.
   protected get unreachableMessage(): string {
-    return this.homey.__(this.unreachableWarning)
+    const date = this.unreachableSince
+    return date === null
+      ? this.homey.__('errors.unitStale')
+      : this.homey.__('errors.unitStaleSince', { date })
   }
 
   #deviceFacade?: TFacade
@@ -425,7 +427,7 @@ export abstract class BaseMELCloudDevice<
       return
     }
     try {
-      await this.syncAvailability(device.isAvailable, this.unreachableMessage)
+      await this.syncAvailability(device.isAvailable)
       await this.#syncLastingConditions(device)
       await this.syncCapabilityValues(device)
     } catch (error) {
@@ -501,11 +503,10 @@ export abstract class BaseMELCloudDevice<
   // device availability. Only the facades' `isAvailable` contract may
   // feed this: the raw Classic `Offline` flag flaps on healthy units
   // (#1479/#1481).
-  protected async syncAvailability(
-    isAvailable: boolean,
-    message: string,
-  ): Promise<void> {
-    await (isAvailable ? this.setAvailable() : this.setUnavailable(message))
+  protected async syncAvailability(isAvailable: boolean): Promise<void> {
+    await (isAvailable
+      ? this.setAvailable()
+      : this.setUnavailable(this.unreachableMessage))
   }
 
   // A mismatch past the grace is logged once, values as they are in the

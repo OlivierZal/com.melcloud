@@ -10,7 +10,6 @@
     "shutdownDisabled": "Inte avstängd: ”Inaktivera avstängning från Homey” är på för __names__. Inget har ändrats.",
     "unitError": "Enheten själv rapporterar ett fel — __fault__. Appen vidarebefordrar det bara: kontrollera enheten eller MELCloud-appen.",
     "unitErrorUnworded": "Enheten själv rapporterar ett fel. Appen vidarebefordrar det bara: kontrollera enheten eller MELCloud-appen.",
-    "unitOffline": "MELCloud rapporterar att enheten är offline — kontrollera dess wifi-anslutning.",
     "unitStale": "Enheten har inte kommunicerat med MELCloud på över 24 timmar — kontrollera dess wifi-anslutning.",
     "unitStaleSince": "Enheten har inte kommunicerat med MELCloud sedan den __date__ — kontrollera dess wifi-anslutning.",
     "unitUnreadable": "MELCloud listar inte längre den här enheten, eller skickar data för den som appen inte kan läsa — värdena är frysta tills den kan läsas igen (detaljer i appens diagnostiklogg).",

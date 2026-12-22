@@ -1,6 +1,10 @@
+import { Temporal } from 'temporal-polyfill'
 import { describe, expect, it } from 'vitest'
 
-import { formatLastCommunicationDate } from '../../lib/last-communication-date.mts'
+import {
+  formatCutOffDate,
+  formatLastCommunicationDate,
+} from '../../lib/last-communication-date.mts'
 
 describe(formatLastCommunicationDate, () => {
   // The stamp is the building's own wall clock, so its date is the one
@@ -29,4 +33,20 @@ describe(formatLastCommunicationDate, () => {
   ])('answers null for %s', (_label, stamp) => {
     expect(formatLastCommunicationDate(stamp, 'en')).toBeNull()
   })
+})
+
+describe(formatCutOffDate, () => {
+  // An instant has a date in a zone alone: the evening of the 2nd in UTC
+  // is the 3rd for who lives in Paris.
+  it.each([
+    { expected: '3 octobre 2026', locale: 'fr', timeZone: 'Europe/Paris' },
+    { expected: 'October 2, 2026', locale: 'en', timeZone: 'America/New_York' },
+  ])(
+    'spells the date the cut-off has in $timeZone',
+    ({ expected, locale, timeZone }) => {
+      const since = Temporal.PlainDateTime.from('2026-10-02T23:30:00')
+
+      expect(formatCutOffDate(since, { locale, timeZone })).toBe(expected)
+    },
+  )
 })

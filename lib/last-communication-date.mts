@@ -12,6 +12,28 @@ const toPlainDate = (stamp: string): Temporal.PlainDate | null => {
   }
 }
 
+const spell = (date: Temporal.PlainDate, locale: string): string =>
+  date.toLocaleString(locale, { dateStyle: 'long' })
+
+/**
+ * The calendar date a MELCloud Home unit was cut off, as a message shown
+ * to its owner spells it. The library records an instant, in UTC, so its
+ * date is the one it has where the owner lives.
+ * @param since - Start of the disconnection, UTC wall clock.
+ * @param options - How the date reads.
+ * @param options.locale - The language the date is spelled in.
+ * @param options.timeZone - The zone whose calendar it is read on.
+ * @returns The date in long form.
+ */
+export const formatCutOffDate = (
+  since: Temporal.PlainDateTime,
+  { locale, timeZone }: { readonly locale: string; readonly timeZone: string },
+): string =>
+  spell(
+    since.toZonedDateTime('UTC').withTimeZone(timeZone).toPlainDate(),
+    locale,
+  )
+
 /**
  * The calendar date of a MELCloud Classic unit's last communication, as
  * a message shown to its owner spells it. The listing's stamp is the
@@ -29,5 +51,5 @@ export const formatLastCommunicationDate = (
   const date = lastTimestamp === undefined ? null : toPlainDate(lastTimestamp)
   return date === null || date.year < OLDEST_PLAUSIBLE_YEAR
     ? null
-    : date.toLocaleString(locale, { dateStyle: 'long' })
+    : spell(date, locale)
 }
