@@ -157,7 +157,7 @@ vi.mock(import('homey'), async () => {
             },
             clearTimeout: vi.fn<(timer: NodeJS.Timeout | null) => void>(),
             clock: { getTimezone: (): string => 'Europe/Paris' },
-            i18n: { getLanguage: (): string => 'en' },
+            i18n: { getLanguage: (): string => 'fr' },
             setTimeout:
               vi.fn<(callback: () => void, ms: number) => NodeJS.Timeout>(),
           },
@@ -373,7 +373,7 @@ describe(BaseMELCloudDevice, () => {
     })
 
     // The library keeps since when it has read the unit cut off, in UTC;
-    // the date its owner reads is the Homey's, a day later here.
+    // the date and time its owner reads are the Homey's, a day later here.
     it('should say since when a unit MELCloud reports disconnected has been', async () => {
       getHomeDeviceMock.mockReturnValue({
         disconnectedSince: Temporal.PlainDateTime.from('2026-10-02T23:30:00'),
@@ -383,7 +383,7 @@ describe(BaseMELCloudDevice, () => {
 
       expect(getHomeDeviceMock).toHaveBeenCalledWith('device-1')
       expect(device.setUnavailable).toHaveBeenCalledWith(
-        'errors.unitStaleSince {"date":"October 3, 2026"}',
+        'errors.unitStaleSince {"date":"3 octobre 2026 à 01:30"}',
       )
       expect(device.setAvailable).not.toHaveBeenCalled()
     })

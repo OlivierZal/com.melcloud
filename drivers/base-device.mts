@@ -118,8 +118,8 @@ export abstract class BaseMELCloudDevice<
     Record<string, CapabilityConverter>
   >
 
-  // The date MELCloud last heard from the unit, spelled for its owner:
-  // each dialect has its own way to know it.
+  // When MELCloud last heard from the unit, spelled for its owner: each
+  // dialect has its own way to know it.
   protected abstract get unreachableSince(): string | null
 
   public get id(): TId {
