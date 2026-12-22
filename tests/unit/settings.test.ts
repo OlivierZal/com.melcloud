@@ -2978,10 +2978,102 @@ describe('settings page', () => {
   })
 
   // The app pushes `accountupdate` whenever an account's unit counts
-  // move, the only moments the hints can change: the page re-probes both
-  // and re-judges the attention state as the boot path does, never
-  // alerting — a hint is an explanation.
+  // move, the only moments the hints can change: the page re-probes both,
+  // reads the zones again and re-judges the attention state as the boot
+  // path does, never alerting — a hint is an explanation.
   describe('account updates', () => {
+    // An app that has just restarted answers a stored MELCloud Home session
+    // at once, its zones not listed yet: a page opened then has an empty
+    // picker, which nothing but this push would ever fill.
+    it('should list the zones of an account whose first listing lands while the page is open', async () => {
+      const routes = {
+        ...bothAccountsRoutes([]),
+        'GET /sessions/classic': false,
+      }
+      const harness = await bootPage({ routes })
+
+      expect(zoneOptions()).toStrictEqual([])
+
+      swapRoutes(harness, {
+        ...routes,
+        'GET /home/targets': homeBuildingTargets('Domicile', 'building_2'),
+      })
+      harness.emit('accountupdate')
+      await settleDetached()
+
+      expect(zoneOptions()).toStrictEqual([
+        { label: ' Domicile', value: 'homeBuildings_building_2' },
+        { label: '··· Salon', value: 'homeDevices_building_2_unit' },
+      ])
+      expect(calledPaths(harness)).toContain(
+        'GET /targets/homeBuildings_building_2/settings/frost-protection',
+      )
+      expect(harness.alert).not.toHaveBeenCalled()
+    })
+
+    // The lists are read again under a user who may be editing: the zone
+    // picked stays picked, and its panels are not read over their edits.
+    it('should keep the zone picked and its panels when a building joins the list', async () => {
+      const harness = await bootPage({
+        routes: bothAccountsRoutes(
+          homeBuildingTargets('Atelier', 'building_2'),
+        ),
+      })
+      commit(getSelect('zones'), 'devices_11')
+      await settleDetached()
+      swapRoutes(
+        harness,
+        bothAccountsRoutes([
+          ...homeBuildingTargets('Atelier', 'building_2'),
+          ...homeBuildingTargets('Villa', 'building_3'),
+        ]),
+      )
+      harness.api.mockClear()
+      harness.emit('accountupdate')
+      await settleDetached()
+
+      expect(zoneOptions().map(({ value }) => value)).toContain(
+        'homeBuildings_building_3',
+      )
+      expect(getSelect('zones').value).toBe('devices_11')
+      expect(
+        calledPaths(harness).filter((called) => called.includes('/targets/')),
+      ).toStrictEqual([])
+    })
+
+    // A read that fails says nothing of the account: its zones stay, the
+    // page still holds it signed in, and the hints are re-judged anyway.
+    it('should keep the zones it holds when they cannot be read again', async () => {
+      const harness = await bootPage({
+        routes: { ...defaultRoutes(), 'GET /settings/devices': {} },
+      })
+      const held = zoneOptions()
+
+      expect(held).not.toStrictEqual([])
+      expect(getDiv('unpaired_accounts').hidden).toBe(false)
+
+      swapRoutes(harness, defaultRoutes(), {
+        'GET /classic/buildings': new Error('read down'),
+      })
+      harness.emit('accountupdate')
+      await settleDetached()
+
+      expect(zoneOptions()).toStrictEqual(held)
+      expect(getDiv('content').hidden).toBe(false)
+      expect(getDiv('unpaired_accounts').hidden).toBe(true)
+      expect(harness.alert).not.toHaveBeenCalled()
+    })
+
+    it('should not read the zones of a signed-out account', async () => {
+      const harness = await bootPage()
+      harness.api.mockClear()
+      harness.emit('accountupdate')
+      await settleDetached()
+
+      expect(calledPaths(harness)).toContain('GET /classic/buildings')
+      expect(calledPaths(harness)).not.toContain('GET /home/targets')
+    })
+
     // The page opened across the restored session's first sync: the boot
     // probe read an unlisted registry as not empty, so the no-device hint
     // stood in; the sync lands, the account turns out to list nothing,

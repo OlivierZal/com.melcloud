@@ -517,8 +517,17 @@ coverage.
   (not empty by definition) and, with no paired device, no
   `deviceupdate` would ever have refreshed it: the empty-account hint
   could never appear, and the no-device hint that stood in could
-  never swap out. The same push, same scope, lives in com.heatzy —
-  twins. Pairing carries the mirror hint: a credential
+  never swap out. The same push lives in com.heatzy, for its own hints.
+  The zones of the signed-in accounts are read again on it too
+  (`#refreshZones`, 46.22.1), for the same page: melcloud-api 63.0.0
+  answers a stored MELCloud Home session before its first listing, where
+  the page used to wait for that listing, so a page opened on an app that
+  had just restarted kept an empty picker until it was reopened. Classic
+  had always been so. Both routes read the registries, so nothing is
+  asked of MELCloud; the zone picked stays picked, its panels are not
+  read again over the user's edits, and a read that fails changes
+  neither the zones held nor the account's signed-in state. Pairing
+  carries the mirror hint: a credential
   refusal (`AuthenticationError`) on a driver the app judges
   misdirected (`isPairingMisdirected(api)`, the ONE place the rule
   lives: this account holds no paired device of its own prefix while
