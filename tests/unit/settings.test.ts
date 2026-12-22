@@ -2979,8 +2979,9 @@ describe('settings page', () => {
 
   // The app pushes `accountupdate` whenever an account's unit counts
   // move, the only moments the hints can change: the page re-probes both,
-  // reads the zones again and re-judges the attention state as the boot
-  // path does, never alerting — a hint is an explanation.
+  // fills the zones it could not read yet and re-judges the attention
+  // state as the boot path does, never alerting — a hint is an
+  // explanation.
   describe('account updates', () => {
     // An app that has just restarted answers a stored MELCloud Home session
     // at once, its zones not listed yet: a page opened then has an empty
@@ -3011,45 +3012,63 @@ describe('settings page', () => {
       expect(harness.alert).not.toHaveBeenCalled()
     })
 
-    // The lists are read again under a user who may be editing: the zone
-    // picked stays picked, and its panels are not read over their edits.
-    it('should keep the zone picked and its panels when a building joins the list', async () => {
-      const harness = await bootPage({
-        routes: bothAccountsRoutes(
-          homeBuildingTargets('Atelier', 'building_2'),
-        ),
-      })
-      commit(getSelect('zones'), 'devices_11')
+    // The late list makes the building picked a house both accounts share:
+    // the target changed, so the panels read the house.
+    it('should follow the zone picked into the house a late list makes of it', async () => {
+      const harness = await bootPage({ routes: houseRoutes([]) })
+
+      expect(getSelect('zones').value).toBe('buildings_1')
+
+      swapRoutes(harness, houseRoutes())
+      harness.emit('accountupdate')
       await settleDetached()
-      swapRoutes(
-        harness,
-        bothAccountsRoutes([
-          ...homeBuildingTargets('Atelier', 'building_2'),
-          ...homeBuildingTargets('Villa', 'building_3'),
-        ]),
+
+      expect(getSelect('zones').value).toBe(HOUSE)
+      expect(calledPaths(harness)).toContain(
+        `GET /targets/${HOUSE}/settings/frost-protection`,
       )
+    })
+
+    // An app that restarts under an open page lists nothing for a moment
+    // either. The zones held stay, and with them the zone picked and what
+    // the user is typing in its panels.
+    it('should leave alone the zones it holds when the app restarts under the page', async () => {
+      const harness = await bootPage({
+        routes: bothAccountsRoutes(homeBuildingTargets('Villa', 'building_3')),
+      })
+      commit(getSelect('zones'), 'homeDevices_building_3_unit')
+      await settleDetached()
+      commit(getInput('min'), '10')
+      const held = zoneOptions()
+      swapRoutes(harness, {
+        ...bothAccountsRoutes([]),
+        'GET /classic/buildings': [],
+      })
       harness.api.mockClear()
       harness.emit('accountupdate')
       await settleDetached()
 
-      expect(zoneOptions().map(({ value }) => value)).toContain(
-        'homeBuildings_building_3',
-      )
-      expect(getSelect('zones').value).toBe('devices_11')
+      expect(zoneOptions()).toStrictEqual(held)
+      expect(getSelect('zones').value).toBe('homeDevices_building_3_unit')
+      expect(getInput('min').value).toBe('10')
       expect(
-        calledPaths(harness).filter((called) => called.includes('/targets/')),
+        calledPaths(harness).filter((called) =>
+          /buildings|targets/v.test(called),
+        ),
       ).toStrictEqual([])
     })
 
-    // A read that fails says nothing of the account: its zones stay, the
-    // page still holds it signed in, and the hints are re-judged anyway.
-    it('should keep the zones it holds when they cannot be read again', async () => {
-      const harness = await bootPage({
-        routes: { ...defaultRoutes(), 'GET /settings/devices': {} },
-      })
-      const held = zoneOptions()
+    // A read that fails says nothing of the account: the page still holds
+    // it signed in, the hints are re-judged anyway, and the next push reads
+    // the zones again.
+    it('should read the zones again at the next push when a read fails', async () => {
+      const routes = {
+        ...defaultRoutes(),
+        'GET /classic/buildings': [],
+        'GET /settings/devices': {},
+      }
+      const harness = await bootPage({ routes })
 
-      expect(held).not.toStrictEqual([])
       expect(getDiv('unpaired_accounts').hidden).toBe(false)
 
       swapRoutes(harness, defaultRoutes(), {
@@ -3058,19 +3077,23 @@ describe('settings page', () => {
       harness.emit('accountupdate')
       await settleDetached()
 
-      expect(zoneOptions()).toStrictEqual(held)
+      expect(zoneOptions()).toStrictEqual([])
       expect(getDiv('content').hidden).toBe(false)
       expect(getDiv('unpaired_accounts').hidden).toBe(true)
+
+      swapRoutes(harness, defaultRoutes())
+      harness.emit('accountupdate')
+      await settleDetached()
+
+      expect(getSelect('zones').value).toBe('buildings_1')
       expect(harness.alert).not.toHaveBeenCalled()
     })
 
     it('should not read the zones of a signed-out account', async () => {
       const harness = await bootPage()
-      harness.api.mockClear()
       harness.emit('accountupdate')
       await settleDetached()
 
-      expect(calledPaths(harness)).toContain('GET /classic/buildings')
       expect(calledPaths(harness)).not.toContain('GET /home/targets')
     })
 

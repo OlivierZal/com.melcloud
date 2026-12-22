@@ -518,15 +518,19 @@ coverage.
   `deviceupdate` would ever have refreshed it: the empty-account hint
   could never appear, and the no-device hint that stood in could
   never swap out. The same push lives in com.heatzy, for its own hints.
-  The zones of the signed-in accounts are read again on it too
-  (`#refreshZones`, 46.22.1), for the same page: melcloud-api 63.0.0
-  answers a stored MELCloud Home session before its first listing, where
-  the page used to wait for that listing, so a page opened on an app that
-  had just restarted kept an empty picker until it was reopened. Classic
-  had always been so. Both routes read the registries, so nothing is
-  asked of MELCloud; the zone picked stays picked, its panels are not
-  read again over the user's edits, and a read that fails changes
-  neither the zones held nor the account's signed-in state. Pairing
+  A signed-in account the page holds NO zone of is read again on it too
+  (`#fillMissingZones`, 46.22.1): melcloud-api 63.0.0 answers a stored
+  MELCloud Home session before its first listing, where the page used to
+  wait for that listing, so a page opened on an app that had just
+  restarted kept an empty picker until it was reopened (seen on a real
+  Homey, no Home zone for about three seconds; Classic had always been
+  so). An account whose zones the page holds is NEVER read again: a first
+  draft did, and an app restarting under an open page, its registries
+  empty for that moment, emptied the picker and lost the user's edits.
+  Both routes read the registries, so nothing is asked of MELCloud. The
+  zone picked stays picked, unless the late list makes its building a
+  house both accounts share: the selection follows it there and the
+  panels read the house, the target having changed. Pairing
   carries the mirror hint: a credential
   refusal (`AuthenticationError`) on a driver the app judges
   misdirected (`isPairingMisdirected(api)`, the ONE place the rule

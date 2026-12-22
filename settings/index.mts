@@ -1422,10 +1422,10 @@ class SettingsApp {
         this.#homey.openURL('https://homey.app/a/com.mecloud.extension'),
       )
     })
-    // The app pushes this whenever an account's unit counts move: the
-    // restored session's first sync landing after the page opened, a
-    // device added, a unit leaving the account. The account hints can
-    // change at no other moment, and zones come and go with their units.
+    // The app pushes this whenever an account's unit counts move — the
+    // only moments the account hints can change: the restored session's
+    // first sync landing after the page opened, a device added, a unit
+    // leaving the account.
     this.#homey.on('accountupdate', () => {
       fireAndForget(this.#refreshAccounts())
     })
@@ -1505,6 +1505,21 @@ class SettingsApp {
     } catch {
       return false
     }
+  }
+
+  // The zones of a signed-in account the page holds none of. A stored
+  // session answers before its account's first listing lands, so a page
+  // opened on an app that has just restarted filled the picker off an empty
+  // registry. An account whose zones it holds is left alone: an app that
+  // restarts under an open page lists nothing for a moment either, and
+  // reading it then would take the zones away, the user's edits with them.
+  async #fillMissingZones(): Promise<void> {
+    await Promise.all(
+      API_VALUES.filter(
+        (api) =>
+          this.#authState[api] && !this.#zoneSettingsManager.hasZones(api),
+      ).map(async (api) => this.#loadDevicesForApi(api)),
+    )
   }
 
   #hasDevices(api: Api): boolean {
@@ -1612,16 +1627,16 @@ class SettingsApp {
     return failure
   }
 
-  // Reads the accounts anew and re-judges both hints and the attention
-  // state from the app's current answers, as the boot path does: which
-  // signed-in account lists nothing, its zones, and where the devices are.
-  // Nothing is alerted — a hint is an explanation — and the credentials
-  // fields are left alone.
+  // Re-judges both account hints and the attention state from the app's
+  // current answers, as the boot path does: which signed-in account lists
+  // nothing, and where the devices are. The zones the page could not read
+  // yet are filled on the way. Nothing is alerted — a hint is an
+  // explanation — and the credentials fields are left alone.
   async #refreshAccounts(): Promise<void> {
     const [emptyState] = await Promise.all([
       this.#fetchEmptyState(),
       this.#refreshDeviceSettings(),
-      this.#refreshZones(),
+      this.#fillMissingZones(),
     ])
     this.#emptyState = emptyState
     this.#refreshVisibility()
@@ -1653,18 +1668,6 @@ class SettingsApp {
     this.#contentSection.hidden =
       !isClassicAuthenticated && !isHomeAuthenticated
     toggleZoneDeviceSettings(isClassicAuthenticated || isHomeAuthenticated)
-  }
-
-  // The zones of each signed-in account. A stored session answers before
-  // its account's first listing lands, so a page opened on an app that has
-  // just restarted filled the picker off an empty registry. The fill keeps
-  // the zone picked; a read that fails keeps the zones the page holds.
-  async #refreshZones(): Promise<void> {
-    await Promise.all(
-      API_VALUES.filter((api) => this.#authState[api]).map(async (api) =>
-        this.#loadDevicesForApi(api),
-      ),
-    )
   }
 
   async #run(): Promise<void> {
@@ -1960,6 +1963,11 @@ class ZoneSettingsManager {
         this.fetchOverheatProtectionData(),
       )
     }
+  }
+
+  // Whether the page holds any zone of the account.
+  public hasZones(api: Api): boolean {
+    return this.#zonesByApi[api].length > 0
   }
 
   public populateZoneOptions(api: Api, zones: readonly TopLevelZone[]): void {
