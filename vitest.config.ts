@@ -5,7 +5,8 @@ const config: ViteUserConfig = defineConfig({
   test: {
     coverage: {
       ...coverageDefaults,
-      exclude: ['.homeybuild/**'],
+      // `.claude/` holds agent sessions' worktrees: whole checkouts.
+      exclude: ['.claude/**', '.homeybuild/**'],
       include: ['**/*.mts'],
     },
     projects: [
