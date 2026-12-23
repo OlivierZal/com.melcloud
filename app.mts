@@ -9,7 +9,6 @@ import {
   announceChangelog,
   createSettingManager,
   fireAndForget,
-  getErrorMessage,
   NotFoundError,
   settleAll,
 } from '@olivierzal/homey-kit'
@@ -35,10 +34,11 @@ import {
   type SyncCallback,
   combineAtaGroups,
   combineSettingsTargets,
+  flattenFailures,
   isClassicAtaFacade,
   isWithinErrorLogWindow,
+  joinFailures,
   logFailure,
-  NoChangesError,
   resolveErrorLogWindow,
 } from '@olivierzal/melcloud-api'
 import {
@@ -198,87 +198,11 @@ const getLocalizedCapabilitiesOptions = (
   })),
 })
 
-// A fan-out's failures leaf by leaf, a fan-out nested in another — the
-// units of a merged house's Home building — included.
-const toFailures = (error: unknown): unknown[] =>
-  error instanceof AggregateError
-    ? error.errors.flatMap((failure: unknown) => toFailures(failure))
-    : [error]
-
-// A failure, or each of a fan-out's, named after the account it failed
-// on; a fan-out keeps its own message.
-const labelFailure = (error: unknown, account: string): Error =>
-  error instanceof AggregateError
-    ? new AggregateError(
-        error.errors.map((failure: unknown) => labelFailure(failure, account)),
-        error.message,
-      )
-    : new Error(`${account}: ${getErrorMessage(error)}`, { cause: error })
-
-// A merged house's write reaches two accounts, either of which can fail
-// alone: each one's failure names its account, so the message says which
-// one did not apply the change. A no-change passes through untouched,
-// for `combineAtaGroups` to count as the success it is.
-const onAccount = async (
-  api: Api,
-  write: () => Promise<void>,
-): Promise<void> => {
-  try {
-    await write()
-  } catch (error) {
-    throw error instanceof NoChangesError
-      ? error
-      : labelFailure(error, API_DISPLAY_NAMES[api])
-  }
-}
-
-// One account's half of a merged house's ATA group, its write labelled.
-const withAccountOnFailure = (group: AtaGroup, api: Api): AtaGroup => ({
-  getGroup: async () => group.getGroup(),
-  getMemberOperationModes: (options) => group.getMemberOperationModes(options),
-  updateGroupState: async (state) =>
-    onAccount(api, async () => group.updateGroupState(state)),
-})
-
-// One account's half of a merged house's settings, its writes labelled.
-const withAccountOnSettingsFailure = (
-  target: SettingsTarget,
-  api: Api,
-): SettingsTarget => ({
-  getFrostProtection: async () => target.getFrostProtection(),
-  getHolidayMode: async () => target.getHolidayMode(),
-  updateFrostProtection: async (update) =>
-    onAccount(api, async () => target.updateFrostProtection(update)),
-  updateHolidayMode: async (update) =>
-    onAccount(api, async () => target.updateHolidayMode(update)),
-})
-
-// A fan-out's failures — both accounts of a merged house, several units
-// or clocks of a Home building — travel as one message, each distinct
-// reason once, since a webview or a flow card reads a thrown error's
-// message alone.
-const joinFailures = (error: AggregateError): Error => {
-  const messages = new Set(
-    toFailures(error).map((failure) => getErrorMessage(failure)),
-  )
-  return new Error(`${error.message}: ${[...messages].join('; ')}`, {
-    cause: error,
-  })
-}
-
-// A write whose fan-out, if it has one, fails with that one message.
-const withJoinedFailures = async (
-  write: () => Promise<void>,
-): Promise<void> => {
-  try {
-    await write()
-  } catch (error) {
-    if (error instanceof AggregateError) {
-      throw joinFailures(error)
-    }
-    throw error
-  }
-}
+// What a merged house's combinations call its two buildings, in the
+// order they are combined in. Either account can fail a write alone,
+// and the library throws its failure under its name, so the message
+// says which one did not apply the change.
+const ACCOUNT_LABELS = [API_DISPLAY_NAMES.classic, API_DISPLAY_NAMES.home]
 
 // A flat autocomplete item: the `${model}_${id}` option value as `id`
 // (unique, and the routing key run listeners parse) plus the display
@@ -880,31 +804,36 @@ export default class MELCloudApp extends App {
       // Logged, never handled: the widget shows the message, and the
       // diagnostic log keeps the line.
       this.#logGroupWriteFailure(error)
-      if (error instanceof AggregateError) {
-        throw joinFailures(error)
-      }
-      throw error
+      throw joinFailures(error)
     }
   }
 
+  // A settings write can fail on both accounts of a merged house, or on
+  // several clocks of a Home building: its failures travel as one
+  // message, a webview or a flow card reading a thrown error's message
+  // alone.
   public async updateTargetFrostProtection(
     targetId: string,
     settings: ProtectionUpdate,
   ): Promise<void> {
-    await withJoinedFailures(async () =>
-      this.#getSettingsTarget(targetId).updateFrostProtection(settings),
-    )
+    try {
+      await this.#getSettingsTarget(targetId).updateFrostProtection(settings)
+    } catch (error) {
+      throw joinFailures(error)
+    }
   }
 
   public async updateTargetHolidayMode(
     targetId: string,
     settings: HolidayModeSettings,
   ): Promise<void> {
-    await withJoinedFailures(async () =>
-      this.#getSettingsTarget(targetId).updateHolidayMode(
+    try {
+      await this.#getSettingsTarget(targetId).updateHolidayMode(
         this.#completeHolidayModeWindow(settings),
-      ),
-    )
+      )
+    } catch (error) {
+      throw joinFailures(error)
+    }
   }
 
   public async updateTargetOverheatProtection(
@@ -1128,17 +1057,14 @@ export default class MELCloudApp extends App {
   // picker value verbatim, and addressing is the only family-visible
   // step — everything downstream speaks the one group vocabulary. A
   // merged house is the SDK's combination of its two buildings, the app
-  // only addressing them.
+  // only addressing them and naming their accounts.
   #getAtaGroupTarget(targetId: string): AtaGroup {
     if (isMergedBuildingValue(targetId)) {
       const { classic, home } = this.#getMergedBuildingFacades(
         targetId,
         this.#getAtaSameNamePairs(),
       )
-      return combineAtaGroups([
-        withAccountOnFailure(classic, 'classic'),
-        withAccountOnFailure(home, 'home'),
-      ])
+      return combineAtaGroups([classic, home], { labels: ACCOUNT_LABELS })
     }
     if (isHomeBuildingValue(targetId)) {
       return this.#getHomeBuildingFacade(getHomeBuildingId(targetId))
@@ -1412,10 +1338,7 @@ export default class MELCloudApp extends App {
         targetId,
         this.#getSameNamePairs(),
       )
-      return combineSettingsTargets([
-        withAccountOnSettingsFailure(classic, 'classic'),
-        withAccountOnSettingsFailure(home, 'home'),
-      ])
+      return combineSettingsTargets([classic, home], { labels: ACCOUNT_LABELS })
     }
     const homeTarget = this.#getHomeTarget(targetId)
     if (homeTarget !== null) {
@@ -1552,7 +1475,7 @@ export default class MELCloudApp extends App {
   // One line per failure, a fan-out's included, so each names what it
   // failed on.
   #logGroupWriteFailure(error: unknown): void {
-    for (const failure of toFailures(error)) {
+    for (const failure of flattenFailures(error)) {
       logFailure(this, 'Group write failed:', failure)
     }
   }

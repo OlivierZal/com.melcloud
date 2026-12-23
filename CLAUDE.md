@@ -323,10 +323,11 @@ to judge success.
   62.1.0): frost protection and holiday mode read as one fold that
   fails closed, a field the accounts disagree on reading mixed, and
   written to both accounts at once, no rollback, each account's failed
-  write named after it (`withAccountOnSettingsFailure`). A fan-out's
-  failures, the two accounts' or a Home building's clocks', leave as
-  one message joining each distinct reason once (`withJoinedFailures`);
-  no line is logged, the page or the flow showing the message. Three
+  write named after it (`ACCOUNT_LABELS`, the combination's `labels`
+  since melcloud-api 65.1.0). A fan-out's failures, the two accounts'
+  or a Home building's clocks', leave as one message joining each
+  distinct reason once (the SDK's `joinFailures`); no line is logged,
+  the page or the flow showing the message. Three
   things follow from the two wires. A holiday "from now" reads back
   with a mixed start on a house, MELCloud Home holding the minute after
   MELCloud Classic's (the holiday bullet below), so the panel shows the
@@ -1279,8 +1280,8 @@ to judge success.
   Home differs only in manner: the unit rounds by itself, about a
   minute later. Not a regression — nothing had ever rounded. The fix is
   the SDK's (melcloud-api 62.3.1, the rule being MELCloud's and not
-  Homey's): every air-to-air setpoint leaves on the half degree, within
-  its mode's bounds, and that happens BEFORE the SDK decides whether
+  Homey's): every air-to-air setpoint leaves on the half degree, a unit's
+  own within its mode's bounds, and that happens BEFORE the SDK decides whether
   anything changes. Three consequences here, none needing code but the
   first. (1) 'Requested data:' can name 16.4 while the wire carries
   16.5, and a request that rounds to what the unit holds is folded:
@@ -1406,8 +1407,9 @@ to judge success.
   and rethrown, the ATA widget showing the message under its buttons;
   a fan-out's `AggregateError` — both accounts of a merged house,
   several units of a Home building, the two nested — logs one line per
-  failure and travels as one message joining each distinct reason once,
-  the webview reading a thrown error's message alone). A `Result` failure is a plain DESCRIPTOR (`{ kind, cause? }`),
+  failure, the SDK's `flattenFailures`, and travels as one message
+  joining each distinct reason once, its `joinFailures`, the webview
+  reading a thrown error's message alone). A `Result` failure is a plain DESCRIPTOR (`{ kind, cause? }`),
   which a chain can only spell as "a thrown object", so `failureCause`
   (`lib/unwrap-result.mts`) hands the line the error the SDK classified
   — `unwrapResult` chains its `Error` to it — and the descriptor itself
@@ -1444,22 +1446,26 @@ to judge success.
   their boundary (`toClassicAtaGroupState` / `toHomeAtaValues`) —
   `OperationMode` included, so a group state is ALWAYS Classic-numbered
   whatever API served it, and `classicCoolModes` / `ClassicTemperature`
-  (documented universal across ATA models) apply to both. Consumers
-  therefore never branch on the family to READ or WRITE a group state;
-  the only family-visible step is ADDRESSING — the widget's
-  `${model}_${id}` option value rides `/targets/:targetId/ata`
+  apply to both (since melcloud-api 65.0.0 the second is documented as
+  what the units read so far advertise, no longer as limits every model
+  holds). Consumers therefore never branch on the family to READ or
+  WRITE a group state; the only family-visible step is ADDRESSING — the
+  widget's `${model}_${id}` option value rides `/targets/:targetId/ata`
   verbatim and the app's `#getAtaGroupTarget` resolves the facade, so
   even that step is app-side only. A merged house is the SDK's
   `combineAtaGroups` over its two building facades (melcloud-api 60.8.0:
   a read that fails closed, a field-wise fold, both writes sent at once,
-  no rollback); the app only addresses it, labelling each building's
-  failed write — each of its units' when the Home building's fan-out
-  fails — with its account (`withAccountOnFailure`, over the
-  `onAccount` its settings twin shares), so a change one
-  account did not apply says which. A no-change passes through that
-  wrapper untouched: the Classic facade throws `NoChangesError` on an
-  empty delta, and the combination counts it as the success it is. The prefix has twice been misread as
-  a missing abstraction (2026-08) — it is the common surface.
+  no rollback); the app only addresses it and names its two accounts
+  (`ACCOUNT_LABELS`, the `labels` its settings twin takes too,
+  melcloud-api 65.1.0), so a change one account did not apply says
+  which: the SDK throws each building's failed write — each of its
+  units' when the Home building's fan-out fails — under its account's
+  name. A no-change carries none: the Classic facade throws
+  `NoChangesError` on an empty delta, and the combination counts it as
+  the success it is. The labels go by POSITION: they follow the order
+  the buildings are combined in, and only the tests tie the two. The
+  `Classic` prefix has twice been misread as a missing abstraction
+  (2026-08) — it is the common surface.
 - Flow-card run listeners are wired by the APP, once per card, for
   exactly the capability cards the app manifest declares: `app.mts`
   reads the condition and action cards off `homey.manifest.flow`, keeps
@@ -1582,7 +1588,9 @@ to judge success.
   wire form. The offered envelope is deliberately the UNIVERSAL one: a
   group may mix models, and each device's own per-mode limits narrow the
   write API-side (the Classic ATA facade clamps against its reported
-  `MinTempCoolDry`/`MaxTempHeat` and friends). Never duplicate that
+  `MinTempCoolDry`/`MaxTempHeat` and friends; since melcloud-api 65.0.0
+  a Classic zone does too where its units all have the same range, and
+  sends the value as asked where they do not). Never duplicate that
   clamp widget-side.
 - The ATA group widget's real-time path (`deviceupdate`, debounced)
   resyncs only PRISTINE controls: one still showing what the zone held

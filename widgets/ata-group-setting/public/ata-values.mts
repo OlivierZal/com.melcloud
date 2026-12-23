@@ -4,9 +4,10 @@
 // dialect at their boundary. So every value this widget reads or writes
 // — `OperationMode` included, always Classic-numbered — carries one
 // spelling whatever API backs the target, and the constants below apply
-// to both (`ClassicTemperature` is documented universal across ATA
-// models). Even the address is family-neutral: the option value IS the
-// `/targets/:targetId/ata` targetId, resolved app-side.
+// to both (`ClassicTemperature` says what the units read so far
+// advertise, not limits every model holds). Even the address is
+// family-neutral: the option value IS the `/targets/:targetId/ata`
+// targetId, resolved app-side.
 import type * as Classic from '@olivierzal/melcloud-api/classic'
 import {
   booleanOptions,
@@ -64,9 +65,9 @@ const coolModeNumbers: ReadonlySet<number> = classicCoolModes
 // (`target_temperature`: min 10, max 31, step 0.5). Only the
 // cooling floor comes from melcloud-api (`ClassicTemperature.coolingMin`)
 // — it is mode-dependent, which no manifest can express. A capability
-// arriving without a grid falls back to the library's universal
-// envelope, so a manifest that loses its options degrades to whole
-// degrees instead of rendering nothing.
+// arriving without a grid falls back to the library's own envelope, so
+// a manifest that loses its options degrades to whole degrees instead
+// of rendering nothing.
 const FALLBACK_TEMPERATURE_STEP = 1
 
 // The floor follows the mode the user CHOSE: an untouched (or mixed)
@@ -305,9 +306,9 @@ export class AtaValueManager {
   }
 
   // The target's known state absorbs the accepted write immediately: the
-  // debounced `deviceupdate` refetch confirms it later, but until then
-  // the body filter (and so `isActionable`) must judge against what the
-  // server now holds, not the pre-write state.
+  // debounced `deviceupdate` refetch confirms or corrects it later, but
+  // until then the body filter (and so `isActionable`) must judge
+  // against what was asked, not the pre-write state.
   async #absorbWrite(
     target: string,
     body: Partial<Classic.GroupState>,
@@ -446,8 +447,8 @@ export class AtaValueManager {
 
   // The grid the app served for `SetTemperature`, with the mode-dependent
   // floor applied. A capability without declared bounds degrades to the
-  // library's universal envelope in whole degrees rather than rendering
-  // an empty picker.
+  // library's own envelope in whole degrees rather than rendering an
+  // empty picker.
   #temperatureGrid(): { max: number; min: number; step: number } {
     const declared = this.#ataCapabilities.find(
       ([key]) => key === 'SetTemperature',
