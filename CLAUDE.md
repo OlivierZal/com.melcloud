@@ -1946,14 +1946,21 @@ helpers (`assertDefined`, `getMockCallArg`, `mock`, `settleDetached`,
 here by a pin bump — never a local edit, never a re-derivation. The
 webview-floor closure is NOT one of them any more: since 2026-09-14
 `tests/unit/webview-floor.test.ts` asks esbuild for the metafile of
-the three real entry points (node_modules excluded) and checks every
-input against `webviewFloorFiles`, both read from
-`scripts/webview-perimeter.mts` — the one declaration the bundler and
-the lint share. That is the bundler's own answer to what the bundles
-emit, neither a text scrape of two config files nor a re-derivation of
-the kit's `analyzeWebviewFloor` walk, which this app no longer
-imports; the kit-floored modules a bundle pulls in are the kit's
-lint's business.
+the three real entry points and checks every input of this app against
+`webviewFloorFiles`, both read from `scripts/webview-perimeter.mts` —
+the one declaration the bundler and the lint share. That is the
+bundler's own answer to what the bundles emit, neither a text scrape of
+two config files nor a re-derivation of the kit's `analyzeWebviewFloor`
+walk, which this app no longer imports. What a bundle takes from the
+family's libraries is floored by each library's own lint, through a
+list no test here can read (`WEBVIEW_FLOOR_FILES` in the library's
+`eslint.config.ts`). So the same suite NAMES the library modules the
+bundles emit, as a set (2026-12-23: nine of the kit, three of
+melcloud-api, each read against its library's list that day): one that
+joins it, or leaves it, fails there, and whoever updates the names
+reads the newcomer against that list. Outside it a module is linted
+for the Homey's Node alone, where a fixer is free to write an API the
+page's engine lacks.
 
 What stays local, by measurement rather than omission:
 
