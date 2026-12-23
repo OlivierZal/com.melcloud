@@ -4,7 +4,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: OlivierZal/configs/.github/workflows/dependabot.yml@634df0dfb80bd467c382a75e26ebfb03f17e0177 # v10.2.0
+    uses: OlivierZal/configs/.github/workflows/dependabot.yml@a9e8c269784b437fc8010e4d35840a83f4249896 # v10.3.0
 name: dependabot
 on:
   pull_request: {}
