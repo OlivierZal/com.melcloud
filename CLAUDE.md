@@ -1058,7 +1058,8 @@ coverage.
   page's account hints listen to (the no-device hints bullet above):
   one event per line written — never a poke per sync —, so an open
   page hears the restored session's first sync land, and a device
-  paired while it is open.
+  paired while it is open. Both widgets hear it too, for the lists
+  their pickers are filled from (the late-list bullet under "Widgets").
 - Home drivers compute capabilities per device from the facade — at
   pairing (`toDeviceDetails`) and again at device init
   (`getRequiredCapabilities`). `isOwner` gates NOTHING, on any driver:
@@ -1632,6 +1633,40 @@ coverage.
   moved away from is filed under its zone and paints nothing, form or
   scene (`fetchValues` answers `null`), the zone now shown having a
   read of its own.
+- Both widgets follow a list that lands after they loaded. The app
+  pushes `accountupdate` when what an account lists changes (the
+  unit-count change gate, under "Driver conventions"), and each widget
+  reads its lists again on it. Until then a widget loaded while the app
+  was restarting found nothing, no picker and no form, and nothing
+  would ever fill it; and since melcloud-api 63.0.0 one account can
+  list seconds after the other, which left a stored default of the late
+  account on the placeholder (ATA) or on another unit (charts). The
+  lists are taken on two conditions. They must have GROWN (`hasGrown`,
+  `public/widget.mts`), judged per account: neither account lists less
+  than the widget was filled from, and one lists more. An app that has
+  just restarted lists nothing for a moment, and the settings page's
+  first draft of the same idea emptied its picker on exactly that. And
+  nobody may have TOUCHED the widget (`#isTouched`, set by the first
+  `change` on a picker or a value): an untouched widget is what a load
+  made it, so the refill IS a load, pickers emptied, stored defaults
+  applied, zone read or chart drawn, with nothing to carry over. A
+  touched one keeps what it shows, as it always did. The listener is
+  registered BEFORE the first read, so no listing falls between the
+  two, and nothing is awaited between the judgement and the filled
+  pickers, so of two reads in flight only one builds the form
+  (`NOTHING_LISTED` is the sentinel the first fill is known by). The
+  ATA widget takes its new height BEFORE it reads the zone (`ready`
+  heights are one-shot, and the form stands whatever that read
+  answers); a draw sizes the charts widget, as every draw does. So the
+  ATA picker's `populateZoneOptions` REPLACES what it offers, the "no
+  zone" placeholder included, and the charts pickers' listeners read
+  the line-up from fields (`#devicesByChart`, `#dailyOnlyZones`), never
+  from a closure over the first list.
+- In the suites, a picker filled with ONE option reads `value === ''`
+  (`selectedIndex` -1) where WebKit selects that option: happy-dom,
+  seen in the charts suite (2026-12-23), where the widget then asked
+  for `/targets//logs/…`. Two options and the first is selected, as on
+  a device. Give a picker fixture two entries before reading its value.
 - Widgets ship separately; they cannot share files at runtime. The zone
   selector's ghost styling is deliberately duplicated as byte-identical
   `styles/zone-select.css` twins, pinned by `tests/unit/widget-styles.test.ts`
@@ -1949,9 +1984,10 @@ re-deriving one:
   adds its `logSettingsRoute` breadcrumb, which is where the
   abstraction stops being simpler than the ~14 lines it replaces.
 
-- `public/widget.mts` keeps only the `Homey<TSettings>` interface, the
-  tie between the widget SDK type and this app's stored widget
-  settings — module augmentation cannot be packaged.
+- `public/widget.mts` keeps the `Homey<TSettings>` interface, the tie
+  between the widget SDK type and this app's stored widget settings —
+  module augmentation cannot be packaged —, and the rule both widgets
+  refill by (`hasGrown`, the late-list bullet under "Widgets").
 - `tests/helpers.ts` keeps only this app's own doubles:
   `createEnergyReportMock` and the `createMockDeviceClass` /
   `createMockDriverClass` re-exports.

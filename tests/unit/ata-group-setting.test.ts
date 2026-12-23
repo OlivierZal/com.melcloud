@@ -99,6 +99,17 @@ const sameNameRoutes = (
   ],
 })
 
+const zoneValues = (): string[] => zoneOptions().map(({ value }) => value)
+
+const stateReads = (harness: WidgetHarness): string[] =>
+  calledPaths(harness).filter((path) => path.startsWith('GET /targets/'))
+
+const hearAccountUpdate = async (harness: WidgetHarness): Promise<void> => {
+  harness.emit('accountupdate')
+  await settleDetached()
+  await settleDetached()
+}
+
 const updateError = (): HTMLElement => {
   const element = document.querySelector('#update_error')
   if (element instanceof HTMLElement) {
@@ -608,6 +619,195 @@ describe('ata group setting widget', () => {
     expect(getSelect('Power').value).toBe('false')
     expect(getSelect('SetTemperature').value).toBe('25')
     expect(getButton('apply_values_melcloud').disabled).toBe(false)
+  })
+
+  // The app pushes `accountupdate` when what an account lists changes. A
+  // widget loaded before the first listing landed has nothing to show
+  // until then, and one account can list seconds after the other: while
+  // nobody has touched it, a list that grew is shown as a load would
+  // show it.
+  describe('a list that lands after the widget loaded', () => {
+    it('should fill a widget that found nothing', async () => {
+      const routes = {
+        ...widgetRoutes(),
+        'GET /classic/buildings': [],
+        'GET /home/targets/ata': [],
+      }
+      const harness = await bootWidget({ routes })
+
+      expect(zoneValues()).toStrictEqual([])
+      expect(document.querySelectorAll('#values_melcloud select')).toHaveLength(
+        0,
+      )
+
+      Object.assign(routes, widgetRoutes())
+      await hearAccountUpdate(harness)
+
+      expect(zoneValues()).toStrictEqual([
+        'buildings_1',
+        'devices_11',
+        'homeBuildings_b_1',
+        'homeDevices_ata_1',
+      ])
+      expect(getSelect('SetTemperature').value).toBe('22')
+      expect(harness.setHeight).toHaveBeenCalledTimes(1)
+    })
+
+    // The stored default is a unit of the account that lists second: the
+    // placeholder that stood for it goes, and the widget opens on it.
+    it('should add the account that lists after the other', async () => {
+      const homeUnitState = {
+        'GET /targets/homeDevices_ata_1/ata': {
+          ...groupStateFixture(),
+          SetTemperature: 19,
+        },
+      }
+      const routes = {
+        ...widgetRoutes(),
+        ...homeUnitState,
+        'GET /home/targets/ata': [],
+      }
+      const harness = await bootWidget({
+        routes,
+        settings: {
+          default_zone: mock<HomeDeviceZone>({
+            id: 'ata_1',
+            model: 'homeDevices',
+          }),
+        },
+      })
+      const controls = document.querySelectorAll('#values_melcloud select')
+
+      expect(zoneValues()).toStrictEqual(['', 'buildings_1', 'devices_11'])
+
+      Object.assign(routes, widgetRoutes(), homeUnitState)
+      await hearAccountUpdate(harness)
+
+      expect(zoneValues()).toStrictEqual([
+        'buildings_1',
+        'devices_11',
+        'homeBuildings_b_1',
+        'homeDevices_ata_1',
+      ])
+      expect(getSelect('zones').value).toBe('homeDevices_ata_1')
+      expect(getSelect('SetTemperature').value).toBe('19')
+      expect(document.querySelectorAll('#values_melcloud select')).toHaveLength(
+        controls.length,
+      )
+
+      // The listeners were wired once: one zone change, one read.
+      const reads = stateReads(harness).length
+      commit(getSelect('zones'), 'buildings_1')
+      await settleDetached()
+
+      expect(stateReads(harness)).toHaveLength(reads + 1)
+    })
+
+    it.each([
+      {
+        label: 'a zone was picked',
+        touch: (): void => {
+          commit(getSelect('zones'), 'devices_11')
+        },
+      },
+      {
+        label: 'a value was changed',
+        touch: (): void => {
+          commit(getSelect('SetTemperature'), '25')
+        },
+      },
+    ])('should leave the widget alone once $label', async ({ touch }) => {
+      const routes = { ...widgetRoutes(), 'GET /home/targets/ata': [] }
+      const harness = await bootWidget({ routes })
+      touch()
+      await settleDetached()
+      const zones = zoneOptions()
+      const reads = stateReads(harness)
+      Object.assign(routes, widgetRoutes())
+      await hearAccountUpdate(harness)
+
+      expect(zoneOptions()).toStrictEqual(zones)
+      expect(stateReads(harness)).toStrictEqual(reads)
+      expect(harness.setHeight).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { label: 'the same lists', lists: {} },
+      {
+        label: 'an account that no longer answers',
+        lists: { 'GET /classic/buildings': [] },
+      },
+      {
+        label: 'MELCloud Home listing more, MELCloud Classic less',
+        lists: {
+          'GET /classic/buildings': [],
+          'GET /home/targets/ata': [ATELIER, ATELIER, ATELIER, ATELIER],
+        },
+      },
+      {
+        label: 'MELCloud Classic listing more, MELCloud Home less',
+        lists: {
+          'GET /classic/buildings': [1, 2, 3, 4].map((id) => ({
+            areas: [],
+            devices: [],
+            floors: [],
+            id,
+            level: 0,
+            model: 'buildings',
+            name: `Building ${String(id)}`,
+          })),
+          'GET /home/targets/ata': [],
+        },
+      },
+    ])('should keep what it shows on $label', async ({ lists }) => {
+      const routes = widgetRoutes()
+      const harness = await bootWidget({ routes })
+      const zones = zoneOptions()
+      const reads = stateReads(harness)
+      Object.assign(routes, lists)
+      await hearAccountUpdate(harness)
+
+      expect(zoneOptions()).toStrictEqual(zones)
+      expect(stateReads(harness)).toStrictEqual(reads)
+      expect(harness.setHeight).not.toHaveBeenCalled()
+    })
+
+    // The push can land while the load is still reading, and its own read
+    // answer first: it builds the form, and the load's read, answering
+    // the same lists after it, finds nothing to add.
+    it('should build the form once when the push outruns the load', async () => {
+      const buildings = widgetRoutes()['GET /classic/buildings']
+      const loadRead = Promise.withResolvers<unknown>()
+      const reads = [loadRead.promise, Promise.resolve(buildings)].values()
+      const harness = createWidgetHomey({
+        deferredRoutes: {
+          'GET /classic/buildings': async () => reads.next().value,
+        },
+      })
+      const booted = start(harness.homey)
+      await settleDetached()
+      await hearAccountUpdate(harness)
+
+      expect(zoneValues()).toHaveLength(4)
+      expect(harness.ready).not.toHaveBeenCalled()
+
+      loadRead.resolve(buildings)
+      await booted
+      await settleDetached()
+
+      expect(zoneValues()).toStrictEqual([
+        'buildings_1',
+        'devices_11',
+        'homeBuildings_b_1',
+        'homeDevices_ata_1',
+      ])
+      expect(document.querySelectorAll('#values_melcloud select')).toHaveLength(
+        4,
+      )
+      expect(getSelect('SetTemperature').value).toBe('22')
+      expect(harness.ready).toHaveBeenCalledTimes(1)
+      expect(harness.setHeight).not.toHaveBeenCalled()
+    })
   })
 
   it('should recover a load that outlives the overlay timeout', async () => {

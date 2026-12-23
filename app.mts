@@ -1568,7 +1568,8 @@ export default class MELCloudApp extends App {
   // whose account hints can only move when these counts do: a page
   // opened across the restored session's first sync hears it land, and
   // a device added while the page is open takes the no-device hint away
-  // — one event per line written, never one per sync.
+  // — one event per line written, never one per sync. Both widgets hear
+  // it too: their pickers are filled from what the accounts list.
   async #logUnitCounts(api: Api): Promise<void> {
     await this.homey.ready()
     const line = formatUnitCounts(api, {

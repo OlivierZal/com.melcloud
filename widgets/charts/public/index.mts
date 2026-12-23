@@ -35,7 +35,6 @@ import {
 } from 'chart.js'
 import { Temporal } from 'temporal-polyfill'
 
-import type { Homey } from '../../../public/widget.mts'
 import type { FlatDeviceZone } from '../../../types/zone.mts'
 import {
   applySelectValue,
@@ -44,6 +43,12 @@ import {
   translateAriaLabels,
 } from '../../../public/dom.mts'
 import { randomFraction } from '../../../public/random.mts'
+import {
+  type Homey,
+  type ListedCounts,
+  hasGrown,
+  NOTHING_LISTED,
+} from '../../../public/widget.mts'
 import {
   type DaysQuery,
   type ChartsWidgetSettings as HomeySettings,
@@ -75,6 +80,8 @@ interface ChartSelection {
   readonly days: number
   readonly zoneValue: string
 }
+
+type DevicesByChart = Record<HomeySettings['chart'], readonly FlatDeviceZone[]>
 
 type FontWeight = number | 'bold' | 'bolder' | 'lighter' | 'normal'
 
@@ -289,6 +296,32 @@ const getDayValues = (defaultDays: number): number[] =>
       (days) => Number.isSafeInteger(days) && days > 0 && days <= DAYS_MAX,
     )
     .toSorted((first, second) => first - second)
+
+// Per-chart device line-up: temperature and signal history exist for
+// every device; the hourly temperatures and the operation modes are
+// ATW-only on the Home side (comfort-graph) and, for the hourly one,
+// on the Classic side too; the energy report skips Classic ERV
+// (no energy data).
+const getDevicesByChart = (
+  devices: readonly FlatDeviceZone[],
+): DevicesByChart => ({
+  hourly_temperatures: devices.filter((zone) => zone.deviceType === 'atw'),
+  operation_modes: devices.filter(
+    (zone) => zone.model === 'devices' || zone.deviceType === 'atw',
+  ),
+  report: devices.filter(
+    (zone) => !(zone.model === 'devices' && zone.deviceType === 'erv'),
+  ),
+  signal: devices,
+  temperatures: devices,
+})
+
+// How many devices each account lists: the Classic ones carry the
+// `devices` model.
+const countListed = (devices: readonly FlatDeviceZone[]): ListedCounts => {
+  const classic = devices.filter(({ model }) => model === 'devices').length
+  return { classic, home: devices.length - classic }
+}
 
 // The rolling last-24-hours picker entry, localized like the day
 // counts (no locale files needed).
@@ -853,6 +886,10 @@ class ChartWidget {
 
   #config: WidgetChartConfig | null = null
 
+  // The Classic ATW zones, as last listed: their report never buckets
+  // energy under a day.
+  #dailyOnlyZones: ReadonlySet<string> = new Set()
+
   readonly #daySelect: HTMLSelectElement
 
   readonly #defaultChart: HomeySettings['chart']
@@ -861,11 +898,21 @@ class ChartWidget {
 
   readonly #defaultZone: HomeySettings['default_zone']
 
+  // Per-chart device line-up, as last listed.
+  #devicesByChart = getDevicesByChart([])
+
   readonly #height: number
 
   readonly #homey: Homey<HomeySettings>
 
   #isReady = false
+
+  // Set by the first pick the user makes: from then on no list refills
+  // the pickers under their hand.
+  #isTouched = false
+
+  // What the pickers were last filled from.
+  #listedCounts = NOTHING_LISTED
 
   // Drawn once, when the widget loads: its refreshes of a daily chart
   // keep to one instant of the hour, an hour apart.
@@ -908,23 +955,24 @@ class ChartWidget {
     this.#isReady = true
   }
 
-  #addEventListeners({
-    canUseLast24Hours,
-    devicesForChart,
-  }: {
-    canUseLast24Hours: () => boolean
-    devicesForChart: () => readonly FlatDeviceZone[]
-  }): void {
+  // The listeners read the line-up as it stands when they run: a list
+  // that lands later replaces it under them.
+  #addEventListeners(): void {
+    for (const select of this.#pickers()) {
+      select.addEventListener('change', () => {
+        this.#isTouched = true
+      })
+    }
     this.#chartSelect.addEventListener('change', () => {
-      this.#repopulateZoneOptions(devicesForChart())
-      this.#populateDayOptions(canUseLast24Hours())
+      this.#repopulateZoneOptions(this.#devicesByChart[this.#getChart()])
+      this.#populateDayOptions(this.#canUseLast24Hours())
       this.#redraw()
     })
     this.#daySelect.addEventListener('change', () => {
       this.#redraw()
     })
     this.#zoneSelect.addEventListener('change', () => {
-      this.#populateDayOptions(canUseLast24Hours())
+      this.#populateDayOptions(this.#canUseLast24Hours())
       this.#redraw()
     })
   }
@@ -941,13 +989,11 @@ class ChartWidget {
   // midnight-anchored windows start near-empty each morning. The one
   // exception is the Classic ATW report, whose wire never buckets
   // energy under a day.
-  #buildLast24HoursGate(classicAtw: readonly FlatDeviceZone[]): () => boolean {
-    const dailyOnlyZones = new Set(
-      classicAtw.map(({ id, model }) => getZoneId(id, model)),
-    )
-    return () =>
+  #canUseLast24Hours(): boolean {
+    return (
       this.#getChart() !== 'report' ||
-      !dailyOnlyZones.has(this.#zoneSelect.value)
+      !this.#dailyOnlyZones.has(this.#zoneSelect.value)
+    )
   }
 
   // Chart.js keeps legend-toggle state where it does not survive this
@@ -1040,6 +1086,28 @@ class ChartWidget {
     return isSameSelection(selection, this.#readSelection()) ? config : null
   }
 
+  // Fills the pickers from the devices the accounts list, at load and
+  // again when a list lands later, and answers whether it did: only with
+  // more than they hold (`hasGrown`), and never under the user's hand.
+  // Nothing is awaited between that judgement and the filled pickers, so
+  // of two reads in flight only one is the first.
+  async #fillControls(): Promise<boolean> {
+    // ONE fetch: the app serves both dialects' device leaves as a single
+    // alphabetical list, each tagged with its `deviceType` and `model`,
+    // so every line-up is a filter that preserves the order.
+    const devices = await homeyApiGet<FlatDeviceZone[]>(this.#homey, '/devices')
+    const listedCounts = countListed(devices)
+    if (this.#isTouched || !hasGrown(listedCounts, this.#listedCounts)) {
+      return false
+    }
+    if (this.#listedCounts === NOTHING_LISTED) {
+      this.#addEventListeners()
+    }
+    this.#listedCounts = listedCounts
+    this.#populateControls(devices)
+    return true
+  }
+
   // The picker only ever holds ids from `CHARTS`; the fallback is
   // type-level only.
   #getChart(): HomeySettings['chart'] {
@@ -1047,45 +1115,17 @@ class ChartWidget {
     return isChart(value) ? value : 'operation_modes'
   }
 
-  async #initControls(): Promise<void> {
-    // ONE fetch: the app serves both dialects' device leaves as a single
-    // alphabetical list, each tagged with its `deviceType` and `model`,
-    // so every line-up below is a filter that preserves the order.
-    const devices = await homeyApiGet<FlatDeviceZone[]>(this.#homey, '/devices')
-    // Per-chart device line-up: temperature and signal history exist for
-    // every device; the hourly temperatures and the operation modes are
-    // ATW-only on the Home side (comfort-graph) and, for the hourly one,
-    // on the Classic side too; the energy report skips Classic ERV
-    // (no energy data).
-    const devicesByChart: Record<
-      HomeySettings['chart'],
-      readonly FlatDeviceZone[]
-    > = {
-      hourly_temperatures: devices.filter((zone) => zone.deviceType === 'atw'),
-      operation_modes: devices.filter(
-        (zone) => zone.model === 'devices' || zone.deviceType === 'atw',
-      ),
-      report: devices.filter(
-        (zone) => !(zone.model === 'devices' && zone.deviceType === 'erv'),
-      ),
-      signal: devices,
-      temperatures: devices,
-    }
-    if (Object.values(devicesByChart).every((list) => list.length === 0)) {
-      return
-    }
-    await this.#wireControls(devices, devicesByChart)
+  #pickers(): HTMLSelectElement[] {
+    return [this.#chartSelect, this.#zoneSelect, this.#daySelect]
   }
 
   // A chart is only offered when at least one device supports it (e.g. no
   // hourly temperatures without an ATW device, no operation modes on a
   // Home-only ATA account); the picker then falls back to its first option
   // if the configured default was omitted.
-  #populateChartOptions(
-    devicesByChart: Record<HomeySettings['chart'], readonly FlatDeviceZone[]>,
-  ): void {
+  #populateChartOptions(): void {
     for (const chart of CHARTS) {
-      if (devicesByChart[chart].length > 0) {
+      if (this.#devicesByChart[chart].length > 0) {
         createOption(this.#chartSelect, {
           id: chart,
           label: this.#homey.__(`widgets.charts.${chart}`),
@@ -1093,6 +1133,25 @@ class ChartWidget {
       }
     }
     applySelectValue(this.#chartSelect, this.#defaultChart)
+  }
+
+  // The pickers an account with at least one chartable device gets,
+  // filled from empty ones as a load fills them: a list that lands later
+  // starts over from the stored defaults, where a rebuild in place would
+  // keep the selections the shorter list had left.
+  #populateControls(devices: readonly FlatDeviceZone[]): void {
+    this.#devicesByChart = getDevicesByChart(devices)
+    this.#dailyOnlyZones = new Set(
+      devices
+        .filter((zone) => zone.model === 'devices' && zone.deviceType === 'atw')
+        .map(({ id, model }) => getZoneId(id, model)),
+    )
+    for (const select of this.#pickers()) {
+      select.replaceChildren()
+    }
+    this.#populateChartOptions()
+    this.#repopulateZoneOptions(this.#devicesByChart[this.#getChart()])
+    this.#populateDayOptions(this.#canUseLast24Hours())
   }
 
   // The rolling «24 h» choice (id `'0'`) tops the report day picker
@@ -1187,7 +1246,13 @@ class ChartWidget {
     await trySetDocumentLanguage(async () =>
       homeyApiGet<string>(this.#homey, '/language'),
     )
-    await this.#initControls()
+    // Heard before the first read, so no listing falls between the two.
+    this.#homey.on('accountupdate', () => {
+      fireAndForget(this.#showLateDevices())
+    })
+    if (await this.#fillControls()) {
+      await this.#draw()
+    }
     // A load that outlived its timeout recovers here: drop the message
     // and resize to the recovered content (`ready` heights are one-shot).
     hideErrorLine('init_error')
@@ -1222,30 +1287,18 @@ class ChartWidget {
     )
   }
 
+  // A list that lands after the load shows what a load at that moment
+  // would. The draw sizes the widget, as every draw does.
+  async #showLateDevices(): Promise<void> {
+    if (await this.#fillControls()) {
+      this.#redraw()
+    }
+  }
+
   // The day count only applies to the daily aggregate charts; the picker
   // hides for the hourly ones.
   #syncDayVisibility(): void {
     this.#daySelect.hidden = !chartsWithDays.has(this.#getChart())
-  }
-
-  // The controls an account with at least one chartable device gets:
-  // the pickers, their listeners, and the first draw.
-  async #wireControls(
-    devices: readonly FlatDeviceZone[],
-    devicesByChart: Record<HomeySettings['chart'], readonly FlatDeviceZone[]>,
-  ): Promise<void> {
-    const canUseLast24Hours = this.#buildLast24HoursGate(
-      devices.filter(
-        (zone) => zone.model === 'devices' && zone.deviceType === 'atw',
-      ),
-    )
-    this.#populateChartOptions(devicesByChart)
-    const devicesForChart = (): readonly FlatDeviceZone[] =>
-      devicesByChart[this.#getChart()]
-    this.#repopulateZoneOptions(devicesForChart())
-    this.#populateDayOptions(canUseLast24Hours())
-    this.#addEventListeners({ canUseLast24Hours, devicesForChart })
-    await this.#draw()
   }
 }
 
