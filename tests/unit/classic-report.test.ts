@@ -1216,15 +1216,20 @@ describe(EnergyReport, () => {
       )
     })
 
-    it('should read a lone unsuffixed tag as produced over a unit divisor', async () => {
+    // The shape of the wire: a list, with one entry for a report of one
+    // day, `null` when the unit consumed nothing.
+    it.each([
+      { cop: 4.2, title: 'the entry of the day', wire: [4.2] },
+      { cop: 0, title: '0 for a day without consumption', wire: [null] },
+    ])('should read a lone CoP tag as $title', async ({ cop, wire }) => {
       const mockDeviceWithCop = createCopMocks(['CoP'])
-      mockEnergyFetch({ CoP: 4.2 })
+      mockEnergyFetch({ CoP: wire })
       const report = new EnergyReport(mockDeviceWithCop, regularConfig)
       await report.start()
 
       expect(setCapabilityValueMock).toHaveBeenCalledWith(
         'measure_power.cop',
-        4.2,
+        cop,
       )
     })
   })

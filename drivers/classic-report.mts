@@ -35,7 +35,10 @@ const sumTags = <T extends Classic.DeviceType>(
 // COP (Coefficient of Performance) = produced energy / consumed energy.
 // The `Consumed` suffix tells the two sides of a capability's tags apart;
 // every other tag counts as produced (a lone `CoP` tag reads as is, over
-// a unit divisor).
+// a unit divisor). MELCloud answers `CoP` as a list, one entry per bucket
+// of the report: the daily report asks for one day and so gets one entry,
+// which `Number` reads as that entry, or as 0 when it is `null`, a day
+// the unit consumed nothing.
 const copValue = <T extends Classic.DeviceType>(
   data: Classic.EnergyData<T>,
   tags: readonly (keyof Classic.EnergyData<T>)[],
