@@ -1663,7 +1663,11 @@ to judge success.
   (`NOTHING_LISTED` is the sentinel the first fill is known by). The
   ATA widget takes its new height BEFORE it reads the zone (`ready`
   heights are one-shot, and the form stands whatever that read
-  answers); a draw sizes the charts widget, as every draw does. So the
+  answers); a draw sizes the charts widget, as every draw does. A widget
+  opened on an app that answered nothing fills in the same way: the line
+  that said so (`init_error`) goes with the first late list, and the ATA
+  widget reads the capabilities of its form with its lists, not before
+  it listens (until 46.22.2 that first failure left it deaf). So the
   ATA picker's `populateZoneOptions` REPLACES what it offers, the "no
   zone" placeholder included, and the charts pickers' listeners read
   the line-up from fields (`#devicesByChart`, `#dailyOnlyZones`), never

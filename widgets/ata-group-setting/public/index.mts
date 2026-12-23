@@ -144,6 +144,7 @@ class WidgetApp {
         this.#homey,
         '/home/targets/ata',
       ),
+      this.#ataValueManager.fetchCapabilities(),
     ])
     const listedCounts = { classic: buildings.length, home: homeTargets.length }
     if (this.#isTouched || !hasGrown(listedCounts, this.#listedCounts)) {
@@ -182,12 +183,9 @@ class WidgetApp {
 
   async #run(): Promise<void> {
     translateAriaLabels((key) => this.#homey.__(key))
-    await Promise.all([
-      trySetDocumentLanguage(async () =>
-        homeyApiGet<string>(this.#homey, '/language'),
-      ),
-      this.#ataValueManager.fetchCapabilities(),
-    ])
+    await trySetDocumentLanguage(async () =>
+      homeyApiGet<string>(this.#homey, '/language'),
+    )
     // Heard before the first read, so no listing falls between the two.
     this.#homey.on('accountupdate', () => {
       fireAndForget(this.#showLateTargets())
@@ -210,6 +208,7 @@ class WidgetApp {
     if (!(await this.#fillTargets())) {
       return
     }
+    hideErrorLine('init_error')
     if (this.#isReady) {
       await this.#homey.setHeight(document.body.scrollHeight)
     }
