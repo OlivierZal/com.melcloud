@@ -537,10 +537,17 @@ to judge success.
   sign-out it is (`#onLogOut`: zones dropped, hints and visibility
   re-judged) and turns a FOLDED form to the account that needs
   attention, as at boot (`reopenOn`); an open form keeps its account and
-  what is typed in it. The page reads nothing back on that push, by
-  design: `isAuthenticated()` is false for a Classic session still being
-  restored, so a re-read of `/sessions/:api` on any account push would
-  sign out, on the page, an account that is merely starting. Pairing
+  what is typed in it, unless no account in use is left to fix, which
+  folds it as any re-judgement does. The page reads nothing back on that
+  push, by design: `isAuthenticated()` is false for a Classic session
+  still being restored, so a re-read of `/sessions/:api` on any account
+  push would sign out, on the page, an account that is merely starting.
+  The counterpart, `sessionrestored`, says the account is signed in
+  again, by a retry of the app or a sign-in made elsewhere
+  (`#notifySessionRestored`, sent whether or not the loss earned a
+  notification): the page takes it at its word and reads back what it had
+  dropped, as on `accountupdate`. Without it the page would hold signed
+  out, until it was reopened, an account that works again. Pairing
   carries the mirror hint: a credential
   refusal (`AuthenticationError`) on a driver the app judges
   misdirected (`isPairingMisdirected(api)`, the ONE place the rule
@@ -1663,7 +1670,11 @@ to judge success.
   (`NOTHING_LISTED` is the sentinel the first fill is known by). The
   ATA widget takes its new height BEFORE it reads the zone (`ready`
   heights are one-shot, and the form stands whatever that read
-  answers); a draw sizes the charts widget, as every draw does. So the
+  answers); a draw sizes the charts widget, as every draw does. A widget
+  opened on an app that answered nothing fills in the same way: the line
+  that said so (`init_error`) goes with the first late list, and the ATA
+  widget reads the capabilities of its form with its lists, not before
+  it listens (until 46.22.2 that first failure left it deaf). So the
   ATA picker's `populateZoneOptions` REPLACES what it offers, the "no
   zone" placeholder included, and the charts pickers' listeners read
   the line-up from fields (`#devicesByChart`, `#dailyOnlyZones`), never
@@ -1893,9 +1904,10 @@ with `callback()` then `await settleDetached()`);
 are `NodeJS.Timeout | undefined` and `clearTimeout(this.#handle)` needs
 no guard — never a `null` sentinel; and `homey.api.realtime()` returns
 a promise, wrapped in `fireAndForget(…, this, '… push failed:')` at its
-three sites (the app's `accountupdate` and `sessionlost`, the Classic
-device's `deviceupdate`). `import type { Homey } from 'homey'` is the one
-spelling of the SDK class type (`homey` exports it by name since 1.x).
+four sites (the app's `accountupdate`, `sessionlost` and
+`sessionrestored`, the Classic device's `deviceupdate`).
+`import type { Homey } from 'homey'` is the one spelling of the SDK class
+type (`homey` exports it by name since 1.x).
 
 ## Runtime boundary (@olivierzal/homey-kit)
 

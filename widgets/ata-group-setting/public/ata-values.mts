@@ -215,7 +215,12 @@ export class AtaValueManager {
     this.#dirtyGate.markSaved()
   }
 
+  // Asked with every list until the app has answered it: one that was
+  // starting as the widget loaded had nothing to say of either.
   public async fetchCapabilities(): Promise<void> {
+    if (this.#ataCapabilities.length > 0) {
+      return
+    }
     this.#ataCapabilities = await homeyApiGet<
       [keyof Classic.GroupState, DriverCapabilitiesOptions][]
     >(this.#homey, '/classic/capabilities/ata')

@@ -1029,6 +1029,61 @@ describe('melCloudApp', () => {
       },
     )
 
+    // The page dropped the account on the loss, whether or not that loss
+    // earned a notification, so the recovery reaches it either way.
+    it.each([
+      {
+        api: 'classic',
+        devices: [createClassicDevice()],
+        driverId: 'melcloud',
+        label: 'classic session',
+        getCreateMock: (): typeof mockCreate => mockCreate,
+      },
+      {
+        api: 'home',
+        devices: [createClassicDevice()],
+        driverId: 'home-melcloud',
+        label: 'home session',
+        getCreateMock: (): typeof mockHomeCreate => mockHomeCreate,
+      },
+      {
+        api: 'classic',
+        devices: [],
+        driverId: 'melcloud',
+        label: 'session no device is paired on',
+        getCreateMock: (): typeof mockCreate => mockCreate,
+      },
+    ])(
+      'should tell the settings page of a restored $label',
+      async ({ api, devices, driverId, getCreateMock }) => {
+        spyOnLog(app)
+        setupDriver(devices, driverId)
+        await app.onInit()
+        const { events } = getMockCallArg<{
+          events: {
+            onAuthenticationLost?: () => void
+            onAuthenticationRestored?: () => void
+          }
+        }>(getCreateMock(), 0, 0)
+        mockRealtime.mockClear()
+
+        events.onAuthenticationLost?.()
+        getMockCallArg<() => void>(
+          mockSetTimeout,
+          mockSetTimeout.mock.calls.length - 1,
+          0,
+        )()
+        await settleDetached()
+        events.onAuthenticationRestored?.()
+        await settleDetached()
+
+        expect(mockRealtime.mock.calls).toStrictEqual([
+          ['sessionlost', api],
+          ['sessionrestored', api],
+        ])
+      },
+    )
+
     it('should not announce a recovery when the loss was never notified', async () => {
       setupDriver([createClassicDevice()], 'melcloud')
       await app.onInit()

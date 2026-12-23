@@ -653,6 +653,47 @@ describe('ata group setting widget', () => {
       expect(harness.setHeight).toHaveBeenCalledTimes(1)
     })
 
+    // Opened on an app that was starting, the widget had no answer at
+    // all: it reads everything again, and the line that said so goes.
+    it('should fill a widget whose first reads all failed', async () => {
+      const failures: Record<string, Error> = {
+        'GET /classic/buildings': new Error('App not running'),
+        'GET /classic/capabilities/ata': new Error('App not running'),
+        'GET /home/targets/ata': new Error('App not running'),
+        'GET /language': new Error('App not running'),
+      }
+      const harness = await bootWidget({ failures })
+      const initError = document.querySelector('#init_error')
+
+      expect(initError?.textContent).toBe('App not running')
+
+      for (const key of Object.keys(failures)) {
+        Reflect.deleteProperty(failures, key)
+      }
+      await hearAccountUpdate(harness)
+
+      expect(zoneValues()).toHaveLength(4)
+      expect(document.querySelectorAll('#values_melcloud select')).toHaveLength(
+        4,
+      )
+      expect(getSelect('SetTemperature').value).toBe('22')
+      expect(initError?.textContent).toBe('')
+    })
+
+    it('should read the capabilities of the form once', async () => {
+      const routes = { ...widgetRoutes(), 'GET /classic/buildings': [] }
+      const harness = await bootWidget({ routes })
+      Object.assign(routes, widgetRoutes())
+      await hearAccountUpdate(harness)
+
+      expect(zoneValues()).toHaveLength(4)
+      expect(
+        calledPaths(harness).filter(
+          (path) => path === 'GET /classic/capabilities/ata',
+        ),
+      ).toHaveLength(1)
+    })
+
     // The stored default is a unit of the account that lists second: the
     // placeholder that stood for it goes, and the widget opens on it.
     it('should add the account that lists after the other', async () => {

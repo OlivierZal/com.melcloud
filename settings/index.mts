@@ -1444,9 +1444,13 @@ class SettingsApp {
       fireAndForget(this.#refreshAccounts())
     })
     // The app pushes this when an account's session is lost for good —
-    // its stored credentials refused, or none left to sign back in with.
+    // its stored credentials refused, or none left to sign back in with —
+    // and its counterpart once the account is signed in again.
     this.#homey.on('sessionlost', (api: unknown) => {
       this.#onSessionLost(api)
+    })
+    this.#homey.on('sessionrestored', (api: unknown) => {
+      fireAndForget(this.#onSessionRestored(api))
     })
   }
 
@@ -1639,6 +1643,18 @@ class SettingsApp {
     if (api !== undefined) {
       this.#onLogOut(api)
     }
+  }
+
+  // The session came back, by a retry of the app or a sign-in made
+  // elsewhere: what the loss made the page drop is read again, as on
+  // `accountupdate`.
+  async #onSessionRestored(value: unknown): Promise<void> {
+    const api = API_VALUES.find((candidate) => candidate === value)
+    if (api === undefined) {
+      return
+    }
+    this.#authState[api] = true
+    await this.#refreshAccounts()
   }
 
   // What the user hears after an accepted sign-in, the most explanatory
