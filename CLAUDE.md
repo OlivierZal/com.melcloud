@@ -530,7 +530,18 @@ coverage.
   Both routes read the registries, so nothing is asked of MELCloud. The
   zone picked stays picked, unless the late list makes its building a
   house both accounts share: the selection follows it there and the
-  panels read the house, the target having changed. Pairing
+  panels read the house, the target having changed. A session lost for
+  good reaches the page by a push of its own, `sessionlost` with the
+  account's name (`#announceSessionLost`, once the loss is no longer
+  stale, paired device or not): the page held that account signed in
+  until it was reopened, its form folded. It treats the loss as the
+  sign-out it is (`#onLogOut`: zones dropped, hints and visibility
+  re-judged) and turns a FOLDED form to the account that needs
+  attention, as at boot (`reopenOn`); an open form keeps its account and
+  what is typed in it. The page reads nothing back on that push, by
+  design: `isAuthenticated()` is false for a Classic session still being
+  restored, so a re-read of `/sessions/:api` on any account push would
+  sign out, on the page, an account that is merely starting. Pairing
   carries the mirror hint: a credential
   refusal (`AuthenticationError`) on a driver the app judges
   misdirected (`isPairingMisdirected(api)`, the ONE place the rule
@@ -607,23 +618,37 @@ coverage.
   by side (the 45.7.5 settings regression; a single set per section had
   hidden it for years). `settings/index.css` restacks them with a
   higher-specificity block rule. That is the general rule for ANY own
-  rule that must beat the injected sheet: its rules sit at (0,1,1) and a
-  tie falls to injection order, so the own rule needs an ancestor
-  selector — `body fieldset[hidden]`, `body fieldset[disabled]`,
+  rule that must beat the injected sheet. `homey.js` APPENDS that sheet
+  to the head once the page has loaded, after the page's own, so a tie
+  goes to Homey and an own rule holds only by weighing more. The sheet
+  is in no package, but it can be read off a Homey
+  (`homey api raw --path /manager/webserver/assets/css/homey.css`, then
+  the six partials it imports; read 2026-12-23): its form controls sit
+  at (0,1,1) (`select.homey-form-select`, `fieldset.homey-form-fieldset`,
+  each opening on `all: unset`), its button colours at (0,2,0)
+  (`[class*='homey-button'][class*='-primary']` sets
+  `--homey-button-background`), and its heaviest rules at (0,2,1):
+  `fieldset.homey-form-fieldset > :first-child` and `> :last-child` zero
+  the outer margin, and a select's `:hover`, `:active` and `:focus` set
+  its `box-shadow`. So the own rule needs an ancestor selector —
+  `body fieldset[hidden]`, `body fieldset[disabled]`,
   `body fieldset.busy-scope`, the `.homey-form-group` restack — never a
   bare (0,1,1) form. No selector names an id any more
   (`css/selector-complexity`, configs 10.2.0), which used to win by
   weight alone: a rule chains the Homey class its element carries
   (`.homey-form-select.zone-picker`) or names the Homey container above
-  it (`.homey-form-fieldset .account-hint`), and one class alone is the
-  spelling that loses. The sheet is in no package, so a probe stands in
-  for it with a hostile rule of that weight on every element, first then
-  last: in WebKit, 2026-12-22, no computed value of the five app pages
-  moved with the ids gone, where the one-class spelling lost 130. What
-  the real sheet does beyond that weight, only an on-device open can
-  say, so any markup change that multiplies `homey-form-*` elements
-  needs an on-device cold-open check: the injected sheet's resets make
-  untested combinations render arbitrarily.
+  it (`.homey-form-fieldset .account-hint`), never one class alone, and
+  a rule of that weight, (0,2,0), that sets a block margin must not sit
+  on the first or the last child of a `fieldset.homey-form-fieldset`.
+  Before the sheet was read, a probe stood in for it with a hostile rule
+  at (0,1,1) on every element, first then last: in WebKit, 2026-12-22,
+  no computed value of the five app pages moved with the ids gone, where
+  the one-class spelling lost 130. Read against the real sheet, every
+  converted rule of the settings page outweighs every rule that sets the
+  same property on its element. The widgets' sheet is not served at that
+  address and was not read. Any markup change that multiplies
+  `homey-form-*` elements needs an on-device cold-open check: the
+  injected sheet's resets make untested combinations render arbitrarily.
 - Homey Energy counts a metered device from its meter and from nothing
   else — measured on a Homey Pro (2026-11: the day reports of
   2026-10-22 to 11-11, firmware 13.5.3 to 13.5.5-rc, 456 device-days, no

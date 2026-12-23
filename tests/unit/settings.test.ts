@@ -42,7 +42,7 @@ interface Harness {
   readonly homey: Homey
   readonly openURL: ReturnType<typeof vi.fn<(url: string) => Promise<void>>>
   readonly ready: ReturnType<typeof vi.fn>
-  readonly emit: (event: string) => void
+  readonly emit: (event: string, data?: unknown) => void
 }
 
 interface HarnessOptions {
@@ -458,13 +458,13 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
     homey,
     openURL,
     ready,
-    emit: (event: string): void => {
+    emit: (event: string, data?: unknown): void => {
       const bucket = listeners.get(event)
       if (bucket === undefined) {
         return
       }
       for (const listener of bucket) {
-        listener()
+        listener(data)
       }
     },
   }
@@ -2975,6 +2975,83 @@ describe('settings page', () => {
         expect(home).not.toContain('[Classic]')
       },
     )
+  })
+
+  // The app pushes `sessionlost` when an account's session is lost for
+  // good, which nothing else tells a page that holds it signed in: the
+  // page drops the account as it does after a reset.
+  describe('a lost session', () => {
+    const credentials = {
+      homePassword: 'home-secret',
+      homeUsername: 'home@example.com',
+      password: 'classic-secret',
+      username: 'classic@example.com',
+    }
+
+    it('should drop the account and open the form on it', async () => {
+      const harness = await bootPage({
+        routes: bothAccountsRoutes(homeBuildingTargets('Villa', 'building_3')),
+        storedSettings: credentials,
+      })
+
+      expect(getDetails('authentication').open).toBe(false)
+      expect(getSelect('api').value).toBe('home')
+
+      harness.emit('sessionlost', 'classic')
+
+      expect(zoneOptions().map(({ value }) => value)).toStrictEqual([
+        'homeBuildings_building_3',
+        'homeDevices_building_3_unit',
+      ])
+      expect(getDetails('authentication').open).toBe(true)
+      expect(getSelect('api').value).toBe('classic')
+      expect(getInput('username').value).toBe('classic@example.com')
+      expect(getButton('authenticate').disabled).toBe(false)
+    })
+
+    // Someone may be typing in a form that is already open: it keeps its
+    // account and what was typed.
+    it('should leave an open form on its account', async () => {
+      const harness = await bootPage({
+        routes: {
+          ...defaultRoutes(),
+          'GET /settings/devices': {
+            ...deviceSettingsFixture(),
+            'home-melcloud': { always_on: true },
+          },
+        },
+        storedSettings: credentials,
+      })
+      commit(getInput('password'), 'typed')
+
+      expect(getDetails('authentication').open).toBe(true)
+      expect(getSelect('api').value).toBe('home')
+
+      harness.emit('sessionlost', 'classic')
+
+      expect(zoneOptions()).toStrictEqual([])
+      expect(getSelect('api').value).toBe('home')
+      expect(getInput('password').value).toBe('typed')
+      expect(getDiv('content').hidden).toBe(true)
+    })
+
+    it.each([
+      { data: 'home', label: 'an account it holds signed out' },
+      { data: 'elsewhere', label: 'an account it does not know' },
+      { data: undefined, label: 'no account at all' },
+    ])('should ignore the loss of $label', async ({ data }) => {
+      const harness = await bootPage({ storedSettings: credentials })
+      const zones = zoneOptions()
+      harness.api.mockClear()
+
+      harness.emit('sessionlost', data)
+      await settleDetached()
+
+      expect(zoneOptions()).toStrictEqual(zones)
+      expect(getDetails('authentication').open).toBe(false)
+      expect(getDiv('content').hidden).toBe(false)
+      expect(harness.api).not.toHaveBeenCalled()
+    })
   })
 
   // The app pushes `accountupdate` whenever an account's unit counts

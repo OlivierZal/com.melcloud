@@ -1,5 +1,6 @@
-/* Zone selector. No rule here hooks on an id: a class weighs less than
-   the injected sheet's (0,1,1), so each one is written with the Homey
+/* Zone selector. No rule here hooks on an id. Homey appends its own
+   sheet after this one, so a rule holds only by weighing more than
+   Homey's on the same property: each one is written with the Homey
    class its element or its container already carries (see the
    injected-cascade rule in CLAUDE.md). */
 .homey-form-select.zone-picker {
@@ -264,8 +265,9 @@ details[open] > summary.homey-form-legend::before {
 /* Destructive twin of the filled sign-in button: the injected sheet
    ships no danger-full variant, and its filled background is a gradient
    image driven by `--homey-button-background`, so repaint that variable
-   with Homey's red (hex fallback). The tag and the two classes clear the
-   injected `[class*='-primary']` rule that sets the same variable. */
+   with Homey's red (hex fallback). The tag and the two classes outweigh
+   the injected `[class*='homey-button'][class*='-primary']`, (0,2,0),
+   which sets the same variable. */
 button.homey-button-primary-full.danger {
   --homey-button-background: var(--homey-color-red, rgb(216 28 29));
 }

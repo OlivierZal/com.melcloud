@@ -643,6 +643,19 @@ class AuthManager {
     })
   }
 
+  // A folded form is nobody's: before it reopens, it turns to the
+  // account that needs attention, as at boot. An open one keeps its
+  // account and what may be being typed in it. The sign-in button needs
+  // no second look: a form folds only over accounts whose credentials
+  // are complete, so it is armed before the turn and after it.
+  public reopenOn(attention: AttentionInputs): void {
+    if (this.#authenticationSection.open) {
+      return
+    }
+    this.#selectApiToOpenOn(attention)
+    this.#syncInputsFromCredentials()
+  }
+
   /**
    * @alerts Displays reset failures to the user.
    */
@@ -1429,6 +1442,11 @@ class SettingsApp {
     this.#homey.on('accountupdate', () => {
       fireAndForget(this.#refreshAccounts())
     })
+    // The app pushes this when an account's session is lost for good —
+    // its stored credentials refused, or none left to sign back in with.
+    this.#homey.on('sessionlost', (api: unknown) => {
+      this.#onSessionLost(api)
+    })
   }
 
   #attentionInputs(): AttentionInputs {
@@ -1600,12 +1618,26 @@ class SettingsApp {
   // The app-side logout already killed the session and wiped the account's
   // registry, so mark this API unauthenticated, drop its zones and
   // re-render — the panel reopens on the now-empty account, and the zone
-  // panels follow the selection the other account's list leaves.
+  // panels follow the selection the other account's list leaves. A reset
+  // is asked from an open form, which `reopenOn` leaves alone; a lost
+  // session finds it folded and turns it to the account to fix.
   #onLogOut(api: Api): void {
     this.#authState[api] = false
     this.#emptyState[api] = false
+    this.#authManager.reopenOn(this.#attentionInputs())
     this.#zoneSettingsManager.populateZoneOptions(api, [])
     this.#refreshVisibility()
+  }
+
+  // A session the app lost is a sign-out nobody asked for: the page
+  // treats the account as it does after a reset. The event names the
+  // account and the page reads nothing back; for an account it already
+  // holds signed out, the same steps change nothing.
+  #onSessionLost(value: unknown): void {
+    const api = API_VALUES.find((candidate) => candidate === value)
+    if (api !== undefined) {
+      this.#onLogOut(api)
+    }
   }
 
   // What the user hears after an accepted sign-in, the most explanatory
