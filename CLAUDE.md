@@ -179,8 +179,10 @@ suite that passes locally and fails only on that leg.
 
 Check real exit codes; never pipe a check's output through `tail`/`grep`
 to judge success. Remove any `.claude/worktrees/**` leftovers before
-running the suite — the vitest/eslint globs sweep them and corrupt
-coverage.
+running the coverage: its `**/*.mts` glob sweeps them, and their files,
+which no test here runs, fail the 100 % bar. The coverage alone: the
+lint leaves `.claude/` out by itself (configs 10.3.0), and the suite's
+own globs start at `tests/`.
 
 ## Homey platform gotchas
 
