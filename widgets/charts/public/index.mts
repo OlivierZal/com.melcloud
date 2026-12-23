@@ -1290,9 +1290,11 @@ class ChartWidget {
   // A list that lands after the load shows what a load at that moment
   // would. The draw sizes the widget, as every draw does.
   async #showLateDevices(): Promise<void> {
-    if (await this.#fillControls()) {
-      this.#redraw()
+    if (!(await this.#fillControls())) {
+      return
     }
+    hideErrorLine('init_error')
+    this.#redraw()
   }
 
   // The day count only applies to the daily aggregate charts; the picker

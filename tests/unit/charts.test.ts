@@ -1091,6 +1091,24 @@ describe('charts widget', () => {
       expect(harness.setHeight).toHaveBeenCalledTimes(1)
     })
 
+    // Opened on an app that was starting, the widget had no answer: the
+    // line that said so goes with the first chart.
+    it('should fill a widget whose first read failed', async () => {
+      const failures: Record<string, Error> = {
+        'GET /devices': new Error('App not running'),
+      }
+      const harness = await boot({ failures })
+      const initError = document.querySelector('#init_error')
+
+      expect(initError?.textContent).toBe('App not running')
+
+      Reflect.deleteProperty(failures, 'GET /devices')
+      await hearAccountUpdate(harness)
+
+      expect(FakeChart.instances).toHaveLength(1)
+      expect(initError?.textContent).toBe('')
+    })
+
     // The stored defaults name a unit of the account that lists second,
     // and the rolling window its report offers: the pickers start over
     // from them, as a load would.
