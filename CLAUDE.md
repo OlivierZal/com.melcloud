@@ -1762,15 +1762,19 @@ to judge success.
   year and the list move only with the App Store minimum configs'
   `ios-floor-watch.yml` records.
 - A floor is declared from WHERE THE CODE RUNS, never from what a
-  dependency happens to require. `compatibility: ">=12.9.0"` is
+  dependency happens to require, and this app runs on every Homey Pro,
+  the 2016-2019 models included. `compatibility: ">=12.9.0"` is
   Athom's own documented Node 22 boundary ("as of Homey v12.9.0, all
   Homey platforms run apps on Node.js v22"), and it already covers the
-  `engines` of every shipped dependency. Raising it
-  cannot express more than it already does: the two firmware lines are
-  numbered independently, so one semver range cannot say "has Node 22"
-  across both — and on Homey Pro (2016-2019) the Node 22 firmware is
-  still only a release candidate, so a raise would cut off that whole
-  stable install base rather than a few laggards.
+  `engines` of every shipped dependency. Raising it cannot ask for a
+  newer Node: the manifest names a version of Homey, never a model nor
+  a version of Node, and the two firmware lines (the 2016-2019 models,
+  the later ones) are numbered independently over the same range, both
+  on a stable 13.x (13.5.0 on the older line, September 2026). So the
+  floor is the LOWEST Node among the models served. A newer one on the
+  later models would not move it: code written for that Node would
+  install on the older ones too, and fail there. What lifts it is the
+  owner's decision to stop serving them, never a firmware.
 - The package's own `engines` answers a DIFFERENT question — what the
   toolchain needs in order to install and run this tree — and is
   derived from the installed dependency tree exactly as configs derives
