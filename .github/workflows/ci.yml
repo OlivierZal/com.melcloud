@@ -6,7 +6,7 @@ jobs:
       packages: read
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    uses: OlivierZal/configs/.github/workflows/reusable-ci.yml@634df0dfb80bd467c382a75e26ebfb03f17e0177 # v10.2.0
+    uses: OlivierZal/configs/.github/workflows/reusable-ci.yml@a9e8c269784b437fc8010e4d35840a83f4249896 # v10.3.0
     with:
       check-node-version: '22'
       # The coverage/Sonar leg carries its own flag, and it runs on the
