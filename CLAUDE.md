@@ -1848,8 +1848,8 @@ with `callback()` then `await settleDetached()`);
 are `NodeJS.Timeout | undefined` and `clearTimeout(this.#handle)` needs
 no guard — never a `null` sentinel; and `homey.api.realtime()` returns
 a promise, wrapped in `fireAndForget(…, this, '… push failed:')` at its
-two sites (the app's `accountupdate`, the Classic device's
-`deviceupdate`). `import type { Homey } from 'homey'` is the one
+three sites (the app's `accountupdate` and `sessionlost`, the Classic
+device's `deviceupdate`). `import type { Homey } from 'homey'` is the one
 spelling of the SDK class type (`homey` exports it by name since 1.x).
 
 ## Runtime boundary (@olivierzal/homey-kit)
