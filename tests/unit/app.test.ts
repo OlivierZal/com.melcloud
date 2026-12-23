@@ -904,6 +904,54 @@ describe('melCloudApp', () => {
       },
     )
 
+    // A settings page left open holds the account signed in, and nothing
+    // but this push tells it otherwise: paired device or not, the page
+    // shows the account either way.
+    it.each([
+      {
+        api: 'classic',
+        driverId: 'melcloud',
+        hasPairedDevice: true,
+        label: 'classic session',
+        getCreateMock: (): typeof mockCreate => mockCreate,
+      },
+      {
+        api: 'home',
+        driverId: 'home-melcloud',
+        hasPairedDevice: true,
+        label: 'home session',
+        getCreateMock: (): typeof mockHomeCreate => mockHomeCreate,
+      },
+      {
+        api: 'classic',
+        driverId: 'melcloud',
+        hasPairedDevice: false,
+        label: 'session no device is paired on',
+        getCreateMock: (): typeof mockCreate => mockCreate,
+      },
+    ])(
+      'should tell the settings page of a lost $label',
+      async ({ api, driverId, getCreateMock, hasPairedDevice }) => {
+        spyOnLog(app)
+        setupDriver(hasPairedDevice ? [createClassicDevice()] : [], driverId)
+        await app.onInit()
+        const { events } = getMockCallArg<{
+          events: { onAuthenticationLost?: () => void }
+        }>(getCreateMock(), 0, 0)
+        mockRealtime.mockClear()
+
+        events.onAuthenticationLost?.()
+        getMockCallArg<() => void>(
+          mockSetTimeout,
+          mockSetTimeout.mock.calls.length - 1,
+          0,
+        )()
+        await settleDetached()
+
+        expect(mockRealtime).toHaveBeenCalledWith('sessionlost', api)
+      },
+    )
+
     it.each([
       ['classic', (): typeof mockCreate => mockCreate, 'melcloud'],
       ['home', (): typeof mockHomeCreate => mockHomeCreate, 'home-melcloud'],
@@ -1043,11 +1091,13 @@ describe('melCloudApp', () => {
       // (in the field: on `homey.ready()` during boot).
       events.onAuthenticationRestored?.()
       const scheduledCalls = mockSetTimeout.mock.calls.length
+      mockRealtime.mockClear()
       parkedLoss()
       await settleDetached()
 
       expect(mockSetTimeout).toHaveBeenCalledTimes(scheduledCalls)
       expect(mockCreateNotification).not.toHaveBeenCalled()
+      expect(mockRealtime).not.toHaveBeenCalled()
     })
 
     it('should keep the recovery silent when the loss notification failed to display', async () => {

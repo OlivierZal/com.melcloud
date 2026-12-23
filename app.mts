@@ -939,20 +939,22 @@ export default class MELCloudApp extends App {
   // the episode.
   async #announceSessionLost(api: Api): Promise<void> {
     await this.homey.ready()
-    if (!this.#shouldAnnounceSessionLost(api)) {
+    if (this.#sessionLossStates.get(api) !== 'pending') {
+      // The session recovered while we waited: the loss is stale.
       return
     }
-    try {
-      await this.homey.notifications.createNotification({
-        excerpt: this.homey.__(`notifications.sessionExpired.${api}`),
-      })
-    } catch {
-      // Non-critical: notification display is best-effort — the
-      // episode stays 'pending', so no recovery follow-up will
-      // reference a notification the user never saw.
-      return
-    }
-    if (this.#sessionLossStates.get(api) === 'pending') {
+    // A settings page left open holds the account signed in, paired
+    // device or not, and nothing else tells it otherwise.
+    fireAndForget(
+      this.homey.api.realtime('sessionlost', api),
+      this,
+      'Session loss push failed:',
+    )
+    if (
+      this.#shouldAnnounceSessionLost(api) &&
+      (await this.#showSessionLost(api)) &&
+      this.#sessionLossStates.get(api) === 'pending'
+    ) {
       this.#sessionLossStates.set(api, 'shown')
     }
   }
@@ -1850,15 +1852,25 @@ export default class MELCloudApp extends App {
   // a log line: the timeline nag is reserved for a loss that stops
   // device updates.
   #shouldAnnounceSessionLost(api: Api): boolean {
-    if (this.#sessionLossStates.get(api) !== 'pending') {
-      // The session recovered while we waited: the loss is stale.
-      return false
-    }
     if (this.#hasPairedDevices(api)) {
       return true
     }
     this.#sessionLossStates.delete(api)
     this.log('Session lost on', api, 'ignored: no paired device')
     return false
+  }
+
+  // Whether the timeline took the loss notification. Display is
+  // best-effort: an episode nobody saw stays 'pending', so no recovery
+  // follow-up refers to a notification that never showed.
+  async #showSessionLost(api: Api): Promise<boolean> {
+    try {
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__(`notifications.sessionExpired.${api}`),
+      })
+      return true
+    } catch {
+      return false
+    }
   }
 }
