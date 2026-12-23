@@ -3077,6 +3077,38 @@ describe('settings page', () => {
       expect(getDiv('content').hidden).toBe(false)
       expect(harness.api).not.toHaveBeenCalled()
     })
+
+    // The app can sign back in by itself later: the page holds again
+    // what the loss made it drop, without being reopened.
+    it('should take the account back once its session is restored', async () => {
+      const harness = await bootPage({ storedSettings: credentials })
+      const zones = zoneOptions()
+      harness.emit('sessionlost', 'classic')
+
+      expect(zoneOptions()).toStrictEqual([])
+      expect(getDiv('content').hidden).toBe(true)
+
+      harness.emit('sessionrestored', 'classic')
+      await settleDetached()
+
+      expect(zoneOptions()).toStrictEqual(zones)
+      expect(getDetails('authentication').open).toBe(false)
+      expect(getDiv('content').hidden).toBe(false)
+      expect(harness.alert).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { data: 'elsewhere', label: 'an account it does not know' },
+      { data: undefined, label: 'no account at all' },
+    ])('should ignore the recovery of $label', async ({ data }) => {
+      const harness = await bootPage({ storedSettings: credentials })
+      harness.api.mockClear()
+
+      harness.emit('sessionrestored', data)
+      await settleDetached()
+
+      expect(harness.api).not.toHaveBeenCalled()
+    })
   })
 
   // The app pushes `accountupdate` whenever an account's unit counts

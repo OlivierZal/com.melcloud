@@ -1534,10 +1534,17 @@ export default class MELCloudApp extends App {
   // episode synchronously: a loss still 'pending' means the user never
   // saw it — erasing it silences BOTH the stale loss (its parked
   // handler finds no pending episode) and this follow-up. Only a loss
-  // actually displayed earns the "signed in again" confirmation.
+  // actually displayed earns the "signed in again" confirmation; a
+  // settings page left open is told either way, having dropped the
+  // account on any loss.
   #notifySessionRestored(api: Api): void {
     const state = this.#sessionLossStates.get(api)
     this.#sessionLossStates.delete(api)
+    fireAndForget(
+      this.homey.api.realtime('sessionrestored', api),
+      this,
+      'Session restore push failed:',
+    )
     if (state !== 'shown') {
       return
     }
