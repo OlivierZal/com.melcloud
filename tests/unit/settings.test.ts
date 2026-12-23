@@ -3009,6 +3009,31 @@ describe('settings page', () => {
       expect(getButton('authenticate').disabled).toBe(false)
     })
 
+    // A form can fold over an account whose fields are empty, by hand
+    // or on a push, its button greyed: turned to the account to fix, it
+    // judges the button on the credentials it now shows.
+    it('should arm sign-in for the account a folded form turns to', async () => {
+      const { password, username } = credentials
+      const harness = await bootPage({
+        routes: bothAccountsRoutes(homeBuildingTargets('Villa', 'building_3')),
+        storedSettings: { password, username },
+      })
+      const form = getDetails('authentication')
+      form.open = true
+      commit(getSelect('api'), 'home')
+
+      expect(getInput('username').value).toBe('')
+      expect(getButton('authenticate').disabled).toBe(true)
+
+      form.open = false
+      harness.emit('sessionlost', 'classic')
+
+      expect(form.open).toBe(true)
+      expect(getSelect('api').value).toBe('classic')
+      expect(getInput('username').value).toBe('classic@example.com')
+      expect(getButton('authenticate').disabled).toBe(false)
+    })
+
     // Someone may be typing in a form that is already open: it keeps its
     // account and what was typed.
     it('should leave an open form on its account', async () => {

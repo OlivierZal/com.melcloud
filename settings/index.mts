@@ -645,15 +645,16 @@ class AuthManager {
 
   // A folded form is nobody's: before it reopens, it turns to the
   // account that needs attention, as at boot. An open one keeps its
-  // account and what may be being typed in it. The sign-in button needs
-  // no second look: a form folds only over accounts whose credentials
-  // are complete, so it is armed before the turn and after it.
+  // account and what may be being typed in it. The turn is made in
+  // code, which fires no event: the sign-in button is judged again here,
+  // on the credentials the form now shows.
   public reopenOn(attention: AttentionInputs): void {
     if (this.#authenticationSection.open) {
       return
     }
     this.#selectApiToOpenOn(attention)
     this.#syncInputsFromCredentials()
+    this.#gate.markSaved()
   }
 
   /**
@@ -1631,8 +1632,8 @@ class SettingsApp {
 
   // A session the app lost is a sign-out nobody asked for: the page
   // treats the account as it does after a reset. The event names the
-  // account and the page reads nothing back; for an account it already
-  // holds signed out, the same steps change nothing.
+  // account and the page reads nothing back. An account it already holds
+  // signed out takes the same steps, which find nothing left to drop.
   #onSessionLost(value: unknown): void {
     const api = API_VALUES.find((candidate) => candidate === value)
     if (api !== undefined) {
