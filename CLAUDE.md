@@ -1586,12 +1586,12 @@ to judge success.
   becomes unselectable or gets silently dropped. Labels are formatted in
   the page language (a comma in French) while the option VALUE stays the
   wire form. The offered envelope is deliberately the UNIVERSAL one: a
-  group may mix models, and each device's own per-mode limits narrow the
-  write API-side (the Classic ATA facade clamps against its reported
-  `MinTempCoolDry`/`MaxTempHeat` and friends; since melcloud-api 65.0.0
-  a Classic zone does too where its units all have the same range, and
-  sends the value as asked where they do not). Never duplicate that
-  clamp widget-side.
+  group may mix models. The write of ONE unit is held API-side to the
+  limits it reports for its mode (`MinTempCoolDry`/`MaxTempHeat` and
+  friends), each unit of a Home building included. A Classic zone is sent
+  the value as asked, in one request, and what each unit does with it is
+  MELCloud's to settle (melcloud-api 66.0.0, which took back the range
+  65.0.0 had held a zone to). Never duplicate that clamp widget-side.
 - The ATA group widget's real-time path (`deviceupdate`, debounced)
   resyncs only PRISTINE controls: one still showing what the zone held
   follows the stream, one the user moved keeps the edit, and no
