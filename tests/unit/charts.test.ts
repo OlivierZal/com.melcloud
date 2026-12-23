@@ -196,6 +196,7 @@ interface Harness {
   readonly homey: Homey<ChartsWidgetSettings>
   readonly ready: ReturnType<typeof vi.fn<() => void>>
   readonly setHeight: ReturnType<typeof vi.fn<() => Promise<void>>>
+  readonly emit: (event: string) => void
 }
 
 const createHarness = (
@@ -222,6 +223,7 @@ const createHarness = (
     })
   const ready = vi.fn<() => void>()
   const setHeight = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+  const listeners = new Map<string, (() => void)[]>()
   return {
     api,
     homey: mock<Homey<ChartsWidgetSettings>>({
@@ -237,12 +239,21 @@ const createHarness = (
           height: '400',
           ...settings,
         }),
-      on: (): void => {
-        // The charts widget subscribes to the freshness poke only.
+      on: (event: string, listener: () => void): void => {
+        listeners.set(event, [...(listeners.get(event) ?? []), listener])
       },
     }),
     ready,
     setHeight,
+    emit: (event: string): void => {
+      const bucket = listeners.get(event)
+      if (bucket === undefined) {
+        return
+      }
+      for (const listener of bucket) {
+        listener()
+      }
+    },
   }
 }
 
@@ -284,6 +295,19 @@ const awaitRefresh = async (
 }
 
 const ON_TIME = { early: false, onTime: true }
+
+// The app's push that what an account lists has changed, and the
+// detached work it starts.
+const hearAccountUpdate = async (harness: Harness): Promise<void> => {
+  harness.emit('accountupdate')
+  await settleDetached()
+  await settleDetached()
+}
+
+const logReads = ({ api }: Harness): string[] =>
+  api.mock.calls
+    .map(([, path]) => path)
+    .filter((path) => path.includes('/logs/'))
 
 const lastChart = (): FakeChart => {
   const chart = FakeChart.instances.at(-1)
@@ -1029,6 +1053,195 @@ describe('charts widget', () => {
       'GET',
       expect.stringContaining('/logs/operation-modes'),
     )
+  })
+
+  // The app pushes `accountupdate` when what an account lists changes. A
+  // widget loaded before the first listing landed has nothing to show
+  // until then, and one account can list seconds after the other: while
+  // nobody has touched it, a list that grew is shown as a load would
+  // show it.
+  describe('a list that lands after the widget loaded', () => {
+    const homeUnit = device('h1', 'Attic', {
+      deviceType: 'atw',
+      model: 'homeDevices',
+    })
+
+    const classicUnits = [
+      device(11, 'Bedroom'),
+      device(12, 'Kitchen', { deviceType: 'atw' }),
+    ]
+
+    it('should fill a widget that found nothing', async () => {
+      const routes = withLogs({ 'GET /devices': [], 'GET /language': 'fr' })
+      const harness = await boot({ routes })
+
+      expect(optionValues(getSelect('charts'))).toStrictEqual([])
+
+      routes['GET /devices'] = [homeUnit, ...classicUnits]
+      await hearAccountUpdate(harness)
+
+      expect(optionValues(getSelect('zones'))).toStrictEqual([
+        'homeDevices_h1',
+        'devices_11',
+        'devices_12',
+      ])
+      expect(getSelect('charts').value).toBe('temperatures')
+      expect(getSelect('days').value).toBe('7')
+      expect(FakeChart.instances).toHaveLength(1)
+      expect(harness.setHeight).toHaveBeenCalledTimes(1)
+    })
+
+    // The stored defaults name a unit of the account that lists second,
+    // and the rolling window its report offers: the pickers start over
+    // from them, as a load would.
+    it('should add the account that lists after the other', async () => {
+      // A Classic ATW unit first: its report offers no rolling window.
+      const classicOnly = [
+        device(12, 'Kitchen', { deviceType: 'atw' }),
+        device(13, 'Office'),
+      ]
+      const routes = withLogs({
+        'GET /devices': classicOnly,
+        'GET /language': 'fr',
+      })
+      const harness = await boot({
+        routes,
+        settings: {
+          chart: 'report',
+          days: 0,
+          default_zone: mock<ChartsWidgetSettings['default_zone']>({
+            id: 'h1',
+            model: 'homeDevices',
+          }),
+        },
+      })
+
+      expect(getSelect('zones').value).toBe('devices_12')
+      expect(getSelect('days').value).toBe('1')
+
+      // The late list also brings a second Classic ATW unit.
+      routes['GET /devices'] = [
+        homeUnit,
+        device(14, 'Cellar', { deviceType: 'atw' }),
+        ...classicOnly,
+      ]
+      await hearAccountUpdate(harness)
+
+      expect(optionValues(getSelect('zones'))).toStrictEqual([
+        'homeDevices_h1',
+        'devices_14',
+        'devices_12',
+        'devices_13',
+      ])
+      expect(getSelect('zones').value).toBe('homeDevices_h1')
+      expect(getSelect('days').value).toBe('0')
+      expect(logReads(harness).at(-1)).toBe(
+        '/targets/homeDevices_h1/logs/report?days=0',
+      )
+
+      // The listeners were wired once, and read the list as it now
+      // stands: one zone change, one read, no rolling window on the
+      // report of the Classic ATW unit that came late, and that unit
+      // among those an hourly chart offers.
+      const reads = logReads(harness).length
+      commit(getSelect('zones'), 'devices_14')
+      await settleDetached()
+
+      expect(logReads(harness)).toHaveLength(reads + 1)
+      expect(optionValues(getSelect('days'))).not.toContain('0')
+
+      commit(getSelect('charts'), 'hourly_temperatures')
+      await settleDetached()
+
+      expect(optionValues(getSelect('zones'))).toStrictEqual([
+        'homeDevices_h1',
+        'devices_14',
+        'devices_12',
+      ])
+    })
+
+    it.each(['charts', 'zones', 'days'])(
+      'should leave the widget alone once the %s picker was used',
+      async (picker) => {
+        const routes = withLogs({
+          'GET /devices': classicUnits,
+          'GET /language': 'fr',
+        })
+        const harness = await boot({ routes })
+        const select = getSelect(picker)
+        commit(select, optionValues(select).at(-1) ?? '')
+        await settleDetached()
+        const zones = optionValues(getSelect('zones'))
+        const reads = logReads(harness)
+        routes['GET /devices'] = [homeUnit, ...classicUnits]
+        await hearAccountUpdate(harness)
+
+        expect(optionValues(getSelect('zones'))).toStrictEqual(zones)
+        expect(logReads(harness)).toStrictEqual(reads)
+      },
+    )
+
+    it.each([
+      { label: 'the same list', listed: [homeUnit, ...classicUnits] },
+      { label: 'an account that no longer answers', listed: [homeUnit] },
+      {
+        label: 'MELCloud Home listing more, MELCloud Classic less',
+        listed: [
+          homeUnit,
+          device('h2', 'Barn', { model: 'homeDevices' }),
+          device('h3', 'Cellar', { model: 'homeDevices' }),
+          device('h4', 'Den', { model: 'homeDevices' }),
+        ],
+      },
+      {
+        label: 'MELCloud Classic listing more, MELCloud Home less',
+        listed: [...classicUnits, device(13, 'Office'), device(14, 'Pantry')],
+      },
+    ])('should keep what it shows on $label', async ({ listed }) => {
+      const routes = withLogs()
+      const harness = await boot({ routes })
+      const zones = optionValues(getSelect('zones'))
+      const reads = logReads(harness)
+      routes['GET /devices'] = listed
+      await hearAccountUpdate(harness)
+
+      expect(optionValues(getSelect('zones'))).toStrictEqual(zones)
+      expect(logReads(harness)).toStrictEqual(reads)
+    })
+
+    // The push can land while the load is still reading, and its own read
+    // answer first: it fills the pickers, and the load's read, answering
+    // the same list after it, finds nothing to add.
+    it('should wire the pickers once when the push outruns the load', async () => {
+      const listed = [homeUnit, ...classicUnits]
+      const loadRead = Promise.withResolvers<unknown>()
+      const routes = withLogs({
+        'GET /devices': loadRead.promise,
+        'GET /language': 'fr',
+      })
+      const harness = createHarness({ routes })
+      const booted = start(harness.homey)
+      await settleDetached()
+      routes['GET /devices'] = listed
+      await hearAccountUpdate(harness)
+
+      expect(optionValues(getSelect('zones'))).toHaveLength(3)
+      expect(harness.ready).not.toHaveBeenCalled()
+
+      loadRead.resolve(listed)
+      await booted
+      await settleDetached()
+
+      expect(harness.ready).toHaveBeenCalledTimes(1)
+      expect(optionValues(getSelect('charts'))).toHaveLength(5)
+      expect(FakeChart.instances).toHaveLength(1)
+
+      const reads = logReads(harness).length
+      commit(getSelect('zones'), 'devices_11')
+      await settleDetached()
+
+      expect(logReads(harness)).toHaveLength(reads + 1)
+    })
   })
 
   it('should resize when a load that outlived its timeout recovers', async () => {

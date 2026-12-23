@@ -269,7 +269,10 @@ export class AtaValueManager {
     }
   }
 
-  public populateZoneOptions(zones: ListedZone[] = []): void {
+  // Replaces what the picker offers, the "no zone" placeholder included:
+  // a list that lands after the load fills it a second time.
+  public populateZoneOptions(zones: ListedZone[]): void {
+    this.#zone.replaceChildren()
     populateZoneOptions(this.#zone, zones)
   }
 

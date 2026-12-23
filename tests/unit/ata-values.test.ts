@@ -162,12 +162,21 @@ describe('ata value manager', () => {
     ).toStrictEqual([])
   })
 
-  it('should keep an empty populate call harmless', async () => {
+  // A list that lands after the load fills the picker a second time:
+  // what it offered goes, the "no zone" placeholder included.
+  it('should replace what the picker offers', async () => {
     const { manager } = await createManager()
-    const count = getSelect('zones').options.length
-    manager.populateZoneOptions()
+    const zone = getSelect('zones')
+    manager.applyDefaultZone(
+      mock<HomeDeviceZone>({ id: 'missing', model: 'homeDevices' }),
+    )
 
-    expect(getSelect('zones').options).toHaveLength(count)
+    expect(optionValues(zone)).toStrictEqual(['', 'buildings_1', 'devices_11'])
+
+    manager.populateZoneOptions(classicZones())
+
+    expect(optionValues(zone)).toStrictEqual(['buildings_1', 'devices_11'])
+    expect(zone.value).toBe('buildings_1')
   })
 
   it('should send only the actionable divergence', async () => {

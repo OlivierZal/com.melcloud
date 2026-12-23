@@ -21,13 +21,17 @@ import {
   tagSameNameBuildings,
 } from '@olivierzal/melcloud-api/zones'
 
-import type { Homey } from '../../../public/widget.mts'
 import type { AtaGroupSettingWidgetSettings as HomeySettings } from '../../../types/widgets.mts'
 import {
   hideErrorLine,
   showErrorLine,
   translateAriaLabels,
 } from '../../../public/dom.mts'
+import {
+  type Homey,
+  hasGrown,
+  NOTHING_LISTED,
+} from '../../../public/widget.mts'
 import { toHouseDefault } from '../../../public/zones.mts'
 import { AnimationController, AnimationDelay } from './animation.mts'
 import { AtaValueManager } from './ata-values.mts'
@@ -56,6 +60,14 @@ class WidgetApp {
 
   #isReady = false
 
+  // Set by the first thing the user does to the widget, a zone picked or
+  // a value changed: from then on no list refills the picker under their
+  // hand.
+  #isTouched = false
+
+  // What the picker was last filled from.
+  #listedCounts = NOTHING_LISTED
+
   public constructor(homey: Homey<HomeySettings>) {
     this.#homey = homey
     const animation = getDiv('animation')
@@ -79,6 +91,11 @@ class WidgetApp {
 
   #addEventListeners(): void {
     const zone = getSelect('zones')
+    for (const element of [zone, getFieldset('values_melcloud')]) {
+      element.addEventListener('change', () => {
+        this.#isTouched = true
+      })
+    }
     const refreshAtaValues = getButton('refresh_values_melcloud')
     const updateAtaValues = getButton('apply_values_melcloud')
     zone.addEventListener('change', () => {
@@ -115,7 +132,12 @@ class WidgetApp {
     }
   }
 
-  async #initTargets(): Promise<void> {
+  // Fills the picker from what the accounts list, at load and again when
+  // a list lands later, and answers whether it did: only with more than
+  // it holds (`hasGrown`), and never under the user's hand. Nothing is
+  // awaited between that judgement and the filled picker, so of two
+  // reads in flight only one is the first.
+  async #fillTargets(): Promise<boolean> {
     const [buildings, homeTargets] = await Promise.all([
       fetchList<Classic.BuildingZone>(this.#homey, '/classic/buildings'),
       fetchList<HomeBuildingZone | HomeDeviceZone>(
@@ -123,13 +145,18 @@ class WidgetApp {
         '/home/targets/ata',
       ),
     ])
-    if (buildings.length === 0 && homeTargets.length === 0) {
-      return
+    const listedCounts = { classic: buildings.length, home: homeTargets.length }
+    if (this.#isTouched || !hasGrown(listedCounts, this.#listedCounts)) {
+      return false
     }
-    this.#addEventListeners()
-    this.#ataValueManager.createAtaFormControls()
+    if (this.#listedCounts === NOTHING_LISTED) {
+      // The first list builds the form and wires it.
+      this.#addEventListeners()
+      this.#ataValueManager.createAtaFormControls()
+    }
+    this.#listedCounts = listedCounts
     this.#populateTargets([...buildings, ...homeTargets])
-    await this.#fetchAndAnimate()
+    return true
   }
 
   // A house both accounts list under one name is ONE entry over
@@ -161,13 +188,32 @@ class WidgetApp {
       ),
       this.#ataValueManager.fetchCapabilities(),
     ])
-    await this.#initTargets()
+    // Heard before the first read, so no listing falls between the two.
+    this.#homey.on('accountupdate', () => {
+      fireAndForget(this.#showLateTargets())
+    })
+    if (await this.#fillTargets()) {
+      await this.#fetchAndAnimate()
+    }
     // A load that outlived its timeout recovers here: drop the message
     // and resize to the recovered content (`ready` heights are one-shot).
     hideErrorLine('init_error')
     if (this.#isReady) {
       await this.#homey.setHeight(document.body.scrollHeight)
     }
+  }
+
+  // A list that lands after the load shows what a load at that moment
+  // would. `ready` heights being one-shot, the widget takes its new one
+  // before the zone is read: the form stands whatever that read answers.
+  async #showLateTargets(): Promise<void> {
+    if (!(await this.#fillTargets())) {
+      return
+    }
+    if (this.#isReady) {
+      await this.#homey.setHeight(document.body.scrollHeight)
+    }
+    await this.#fetchAndAnimate()
   }
 }
 
