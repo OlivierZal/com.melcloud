@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 // template merging is shallow per top-level property (measured
 // 2026-08-18 — an `ata` template's `capabilitiesOptions` erased every
 // `defaults`-inherited entry), so hoisting the block would either lose
-// the defaults or lean on the template precedence CLAUDE.md forbids.
+// the defaults or lean on the template precedence that
+// `.claude/rules/manifest.md` forbids.
 // The twins stay; this pin is what turns an edit to one without the
 // other into a failure instead of a silent drift.
 //

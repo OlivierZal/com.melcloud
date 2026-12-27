@@ -1,8 +1,8 @@
 /* Zone selector. No rule here hooks on an id. Homey appends its own
    sheet after this one, so a rule holds only by weighing more than
    Homey's on the same property: each one is written with the Homey
-   class its element or its container already carries (see the
-   injected-cascade rule in CLAUDE.md). */
+   class its element or its container already carries
+   (`.claude/rules/settings-page.md`). */
 .homey-form-select.zone-picker {
   font-weight: var(--homey-font-weight-bold);
   text-align-last: center;
@@ -97,8 +97,8 @@ input[type='datetime-local']:focus {
 /* Ensure `hidden` works on fieldsets: explicit `display` rules — the
    injected sheet's and `fieldset.busy-scope` below — tie with the UA
    `[hidden]` rule, and a tie falls to stylesheet order. The `body`
-   ancestor keeps the attribute authoritative (see the injected-cascade
-   rule in CLAUDE.md). */
+   ancestor keeps the attribute authoritative
+   (`.claude/rules/settings-page.md`). */
 body fieldset[hidden] {
   display: none;
 }

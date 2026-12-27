@@ -5,4 +5,8 @@
 /coverage/
 /env.json
 node_modules/
-/.claude/
+# The agent sessions' own, except the doctrine tracked beside it
+/.claude/*
+!/.claude/decisions/
+!/.claude/rules/
+!/.claude/skills/

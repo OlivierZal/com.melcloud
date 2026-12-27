@@ -24,7 +24,7 @@ const POWER_WINDOW: Temporal.DurationLike = { hours: POWER_WINDOW_HOURS }
 // A bucket joins a lifetime total once it has closed, an hour after its
 // start, and stood four minutes more: energy landing later would sit
 // behind the cursor and never be counted. A closed bucket has read
-// final from its close on (melcloud-api's CLAUDE.md holds the
+// final from its close on (melcloud-api's energy record holds the
 // measurements), where the minute buckets of old landed up to two
 // minutes late; and four minutes count the hour that has just closed
 // at the report's own slot, five past.
