@@ -279,8 +279,8 @@ const MEASURE_POWER_SAVED = {
 }
 
 // The read-back watch stamps the write and the syncs off `Temporal.Now`,
-// never `Date` (see CLAUDE.md): the clock is pinned to the write's
-// instant plus the given duration.
+// never `Date` (`.claude/rules/code-style.md`): the clock is pinned to
+// the write's instant plus the given duration.
 const pinAfterWrite = (sinceWrite: Temporal.DurationLike): void => {
   vi.spyOn(Temporal.Now, 'instant').mockReturnValue(
     Temporal.Instant.from('2026-11-02T10:00:00Z').add(sinceWrite),

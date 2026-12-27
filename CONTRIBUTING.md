@@ -115,8 +115,9 @@ breaks.
 - Companion docs are part of a change's definition of done: a pull
   request that changes behaviour, API surface, requirements or process
   updates [`README.md`](README.md), this file,
-  [`SECURITY.md`](SECURITY.md) and [`CLAUDE.md`](CLAUDE.md) in the same
-  pull request — never in a later sweep.
+  [`SECURITY.md`](SECURITY.md), and [`CLAUDE.md`](CLAUDE.md) with the
+  rules and decisions under `.claude/`, in the same pull request — never
+  in a later sweep.
 - All required checks must pass, and every review thread must end
   resolved: with a change when the point holds, or with a reasoned reply
   when it does not.
