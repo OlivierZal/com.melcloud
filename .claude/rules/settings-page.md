@@ -40,7 +40,10 @@ The record is `.claude/decisions/settings-page.md`.
   weighing more. Write it with the Homey class its element carries, or the
   Homey container above it: never one class alone, never an id.
 - Such a rule sets no block margin on the first or last child of a
-  `fieldset.homey-form-fieldset`, where Homey's own would lose.
+  `fieldset.homey-form-fieldset`: Homey's own weighs more there, and zeroes
+  it.
+- Homey's reset leaves a checkbox set inline, so sibling sets tile side by
+  side. Keep the block rule that stacks them.
 - Grey a disabled button through `[class*='homey-button']:disabled`, never
   through a list of classes, which misses a renamed one.
 - Read Homey's sheet off a Homey:
