@@ -7,9 +7,8 @@ and behind the `release` skill.
 
 Homey app for MELCloud (Mitsubishi Electric AC/heat-pump cloud). ESM
 only. Two Node floors, never confused: the TOOLCHAIN floor is `engines`,
-`^22.23.0 || ^24.18.0 || >=26.4.0` (`.nvmrc` on its lower bound), derived
-from the installed tree the way configs derives its own; the DEVICE floor
-is the
+`^22.23.0 || ^24.18.0 || >=26.4.0`, derived from the installed tree the
+way configs derives its own; the DEVICE floor is the
 manifest's `compatibility` (`>=12.9.0`, Athom's Node 22 boundary — see
 the floor doctrine under Naming & authored-content conventions). The
 API layer lives in `@olivierzal/melcloud-api` (GitHub Packages, sibling
