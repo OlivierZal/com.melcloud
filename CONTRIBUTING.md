@@ -5,9 +5,9 @@ workflow expected before opening a pull request.
 
 ## Prerequisites
 
-- Node.js matching `engines.node` in [`package.json`](package.json) —
-  currently `^22.23.0 || ^24.18.0 || >=26.4.0`, the **development** floor derived
-  from the installed tree, not the floor the device runs
+- Node.js 26, which [`.nvmrc`](.nvmrc) names (`nvm use` / `fnm use` pick
+  it up). It is the Node to **develop** on, not the one the device runs:
+  the CI's 22 and 22.20 legs test on that one
 - npm 10+
 - A GitHub personal access token with the `read:packages` scope, exported
   as `NODE_AUTH_TOKEN` — [`.npmrc`](.npmrc) reads that variable to fetch
@@ -67,7 +67,8 @@ add the missing `l`, in the manifest, the code or the docs.
 
 ## Two runtimes, two floors
 
-Node-side code follows `engines.node` and may use modern APIs freely.
+Node-side code runs on the Homey's Node 22, 22.20 on the oldest models:
+it may use what that one has, and nothing newer.
 
 Webview code — [`settings/`](settings), [`public/`](public) (the
 helpers the settings page and both widgets import directly),
@@ -82,8 +83,10 @@ lint and the compile and fails only on a user's phone. Raising one
 floor never raises the other; conflating them has already caused a
 production incident.
 
-The floor the device runs is a third, distinct declaration:
-`compatibility` in [`.homeycompose/app.json`](.homeycompose/app.json).
+What holds the Homey to Node 22 is `compatibility` in
+[`.homeycompose/app.json`](.homeycompose/app.json). `engines.node` in
+[`package.json`](package.json) is about the tooling alone: the Nodes it
+installs on.
 
 ## On-device testing
 

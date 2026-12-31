@@ -32,8 +32,11 @@ The record is `.claude/decisions/tooling.md`.
   fails without a word.
 - `homey.setTimeout` takes a synchronous callback: wrap an asynchronous step
   in `fireAndForget`. `homey.api.realtime()` answers a promise: wrap it too.
-- `.nvmrc` is the floor of the tooling, and `engines` its range: derive both
-  from the dependency tree, never by hand. The CI leg on 22.20 runs below
-  it on purpose: that is the Homey's Node.
+- `engines` is the range of the tooling: derive it from the dependency tree,
+  never by hand. `.nvmrc` is the Node to develop on, `26`, decided in
+  configs for the family.
+- The CI legs on 22 and 22.20 are the Homey's Node, and nobody's own machine
+  tests on it any more: never drop one. 22.20 runs below `engines` on
+  purpose.
 - The store workflows are stubs over homey-kit's reusables, the others over
   configs'.
