@@ -72,8 +72,8 @@ day. When the two disagree, the rule is right and this file is history.
   2026-09-28 over the lock's `engines` fields: `@olivierzal/configs`
   7.0.0 and, through it, `eslint-plugin-es-x` 10.0.1 require
   `^22.23.0 || ^24.18.0 || >=26.4.0` — the only two entries binding
-  above 22.22.2 / 24.15.0 / 26.0.0 —, the value `engines` and `.nvmrc`
-  carry; re-derive it when the tree moves). It states nothing about
+  above 22.22.2 / 24.15.0 / 26.0.0 —, the value `engines` carries;
+  re-derive it when the tree moves). It states nothing about
   the device, and CI's `22.20` coverage leg legitimately runs BELOW it:
   that leg is the on-device fleet floor (a Pro 2019, measured 2026-08),
   and the reusable CI sets no `engine-strict`, so `npm ci` warns there
