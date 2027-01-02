@@ -42,7 +42,7 @@
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
     "@vitest/coverage-v8": "^5.1.2",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "esbuild": "^0.28.2",
     "eslint": "~10.17.0",
     "happy-dom": "21.0.4",
